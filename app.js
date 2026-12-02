@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var KEY = 'alnaeem-stock-v1';
   var BAR_SIZES = [1, 2.5, 5, 10, 15.55, 20, 31.1, 50, 100];
   var DEFAULT_TABLES = [
@@ -398,9 +398,9 @@
         break;
       }
       case 'history': openHistory(); break;
-      case 'share-report': shareImage(null); break;
-      case 'share-table': shareImage(tid); break;
-      case 'pdf': sharePdf(); break;
+      case 'share-report': chooseTables('image'); break;
+      case 'share-table': shareImage([tid]); break;
+      case 'pdf': chooseTables('pdf'); break;
       case 'edit-sizes': editing[tid] = !editing[tid]; render(); var t2 = $('#tbl-' + tid); if (t2) t2.scrollIntoView({ block: 'start' }); break;
       case 'add-size': openAddSize(tid); break;
       case 'remove-size': removeSize(tid, b.getAttribute('data-k')); break;
@@ -640,24 +640,64 @@
     return { title: t.title, rows: rows, tot: { ho: String(o.ho), br: String(o.br), pcs: String(o.pcs), hoG: fmtH(o.hoH), brG: fmtH(o.brH), tG: fmtH(o.tH) }, sumLine: fmtG(o.tH) + ' · ' + o.pcs + ' pcs' };
   }
   function srcTable(src, tid) { for (var i = 0; i < src.tables.length; i++) if (src.tables[i].id === tid) return src.tables[i]; return null; }
-  function reportData(tid, src) {
+  // ids: array of table ids to include (null = all)
+  function pickTables(ids, src) {
+    if (!ids) return src.tables.slice();
+    return src.tables.filter(function (t) { return ids.indexOf(t.id) !== -1; });
+  }
+  function reportData(ids, src) {
     src = src || S;
+    if (typeof ids === 'string') ids = [ids];
+    var tables = pickTables(ids, src);
     var made = src === S ? 'Made ' + timeNow() : 'Saved ' + timeOf(src.savedAt);
-    if (tid) {
-      var t = srcTable(src, tid);
+    if (tables.length === 1) {
+      var t = tables[0];
       return { heading: t.title + ' – Stock', dateLabel: dateShort(src.date), madeLabel: made, tables: [reportTable(t, src.counts)], single: true };
     }
-    var a = allCalc(src);
+    var a = allCalc({ tables: tables, counts: src.counts });
+    var heading = tables.length === src.tables.length ? '24K Bullion Stock Report' : 'Stock Report – ' + tables.map(function (t) { return t.short || t.title; }).join(' & ');
     return {
-      heading: '24K Bullion Stock Report', dateLabel: dateShort(src.date), madeLabel: made,
+      heading: heading, dateLabel: dateShort(src.date), madeLabel: made,
       summary: { tg: fmtG(a.tH), pcs: a.pcs + ' pieces', hog: fmtG(a.hoH), ho: a.ho + ' pieces', brg: fmtG(a.brH), br: a.br + ' pieces' },
-      tables: src.tables.map(function (t) { return reportTable(t, src.counts); }), single: false
+      tables: tables.map(function (t) { return reportTable(t, src.counts); }), single: false
     };
   }
-  function fileStem(tid, src) {
+  function reportTitle(ids, src) {
+    var tables = pickTables(typeof ids === 'string' ? [ids] : ids, src || S);
+    if (tables.length === (src || S).tables.length) return 'Full report';
+    return tables.map(function (t) { return t.title; }).join(' + ');
+  }
+  function fileStem(ids, src) {
     src = src || S;
-    var name = tid ? srcTable(src, tid).title.replace(/[^A-Za-z0-9]+/g, '-') : 'Stock-Report';
+    var tables = pickTables(typeof ids === 'string' ? [ids] : ids, src);
+    var name = tables.length === src.tables.length ? 'Stock-Report' : tables.map(function (t) { return t.title.replace(/[^A-Za-z0-9]+/g, '-'); }).join('_');
     return 'Al-Naeem-' + name + '-' + src.date;
+  }
+
+  // Ask which tables go in the report, then make the image or PDF.
+  function chooseTables(kind, src) {
+    src = src || S;
+    var sel = {};
+    var withStock = src.tables.filter(function (t) { return tableCalc(t, src.counts).pcs > 0; });
+    (withStock.length ? withStock : src.tables).forEach(function (t) { sel[t.id] = true; });
+    var body = '<p class="hint">Choose the tables for this ' + (kind === 'pdf' ? 'PDF' : 'image') + '. Tables with no stock start unticked.</p><div class="stack" id="pickList"></div>' +
+      '<div class="stack" style="margin-top:12px"><button class="btn btn-gold btn-full" id="pickGo"></button></div>';
+    openSheet(kind === 'pdf' ? 'Save PDF' : 'Share report', body, function (sh) {
+      function draw() {
+        $('#pickList', sh).innerHTML = src.tables.map(function (t) {
+          var o = tableCalc(t, src.counts), on = !!sel[t.id];
+          return '<button class="pick' + (on ? ' on' : '') + '" data-id="' + t.id + '" aria-pressed="' + on + '"><span class="pbox">' + ico('check', 'currentColor', 18) + '</span>' +
+            '<span class="ptxt"><b>' + esc(t.title) + '</b><span>' + fmtG(o.tH) + ' · ' + o.pcs + ' pcs</span></span></button>';
+        }).join('');
+        var ids = src.tables.filter(function (t) { return sel[t.id]; }).map(function (t) { return t.id; });
+        var go = $('#pickGo', sh);
+        go.disabled = !ids.length;
+        go.innerHTML = ids.length ? (kind === 'pdf' ? ico('pdf', 'currentColor') + 'Make PDF' : ico('share', 'currentColor') + 'Make image') + ' (' + (ids.length === src.tables.length ? 'all tables' : ids.length + ' table' + (ids.length > 1 ? 's' : '')) + ')' : 'Tick at least one table';
+        go.onclick = function () { if (kind === 'pdf') sharePdf(ids, src); else shareImage(ids, src); };
+        $$('.pick', sh).forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-id'); sel[id] = !sel[id]; draw(); }); });
+      }
+      draw();
+    });
   }
 
   /* ---------- sharing ---------- */
@@ -677,14 +717,14 @@
     } else { downloadBlob(file, file.name); toast('Saved to your downloads'); }
   }
 
-  function shareImage(tid, src) {
+  function shareImage(ids, src) {
     toast('Making image…');
     setTimeout(function () {
-      var canvas = R.draw(reportData(tid, src));
+      var canvas = R.draw(reportData(ids, src));
       canvas.toBlob(function (blob) {
-        var file = new File([blob], fileStem(tid, src) + '.png', { type: 'image/png' });
+        var file = new File([blob], fileStem(ids, src) + '.png', { type: 'image/png' });
         var url = URL.createObjectURL(blob);
-        var title = tid ? srcTable(src || S, tid).title : 'Full report';
+        var title = reportTitle(ids, src);
         openSheet('Share ' + title,
           '<img class="preview-img" src="' + url + '" alt="Preview of the ' + esc(title) + ' image">' +
           '<div class="stack"><button class="btn btn-gold btn-full" id="goShare">' + ico('share', '#064E3B') + 'Share to WhatsApp</button>' +
@@ -697,14 +737,14 @@
     }, 30);
   }
 
-  function sharePdf(src) {
+  function sharePdf(ids, src) {
     toast('Making PDF…');
     setTimeout(function () {
-      var canvas = R.draw(reportData(null, src));
+      var canvas = R.draw(reportData(ids, src));
       var blob = R.toPdf(canvas);
-      var file = new File([blob], fileStem(null, src) + '.pdf', { type: 'application/pdf' });
+      var file = new File([blob], fileStem(ids, src) + '.pdf', { type: 'application/pdf' });
       openSheet('Stock report PDF',
-        '<div class="pdf-box">' + ico('pdf', '#047857', 34) + '<div><b>' + esc(file.name) + '</b><span>All three tables · ' + Math.max(1, Math.round(blob.size / 1024)) + ' KB</span></div></div>' +
+        '<div class="pdf-box">' + ico('pdf', '#047857', 34) + '<div><b>' + esc(file.name) + '</b><span>' + esc(reportTitle(ids, src)) + ' · ' + Math.max(1, Math.round(blob.size / 1024)) + ' KB</span></div></div>' +
         '<div class="stack"><button class="btn btn-gold btn-full" id="goShare">' + ico('share', '#064E3B') + 'Share to WhatsApp</button>' +
         '<button class="btn btn-light btn-full" id="goSave">' + ico('download') + 'Save PDF</button></div>',
         function (sh) {
@@ -740,8 +780,8 @@
       '<button class="btn btn-light btn-full" id="hPdf">' + ico('pdf') + 'Save PDF</button>' +
       '<button class="btn btn-danger btn-full" id="hDel">' + ico('trash', '#B42318') + 'Delete this count</button></div>';
     openSheet(dateLong(hs.date), body, function (sh) {
-      $('#hImg', sh).addEventListener('click', function () { shareImage(null, hs); });
-      $('#hPdf', sh).addEventListener('click', function () { sharePdf(hs); });
+      $('#hImg', sh).addEventListener('click', function () { chooseTables('image', hs); });
+      $('#hPdf', sh).addEventListener('click', function () { chooseTables('pdf', hs); });
       $('#hDel', sh).addEventListener('click', function () {
         confirmSheet('Delete this count?', 'The count from ' + esc(dateLong(hs.date)) + ' will be removed from Past counts.', 'Delete', true, function () {
           S.history.splice(i, 1); persist(); toast('Deleted'); openHistory();

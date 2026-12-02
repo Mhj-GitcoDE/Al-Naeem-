@@ -236,3 +236,11 @@ textarea { min-height: 170px; resize: vertical; line-height: 1.4; }
 }
 .hdr .btn[data-act="staff-send"]:disabled { opacity: 1; background: #0A5C46; color: #CFE3D8; border: 1.5px dashed #6FA893; }
 .staff-actions .btn:disabled { opacity: 1; background: #EDE5D2; color: #5E5446; border: 1.5px dashed #C9BFA6; }
+
+/* v1.4 – choose tables for report */
+.pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1.5px solid var(--line2); border-radius: 12px; background: #fff; text-align: left; color: var(--ink); }
+.pick .pbox { width: 28px; height: 28px; border-radius: 8px; border: 2px solid #C9BFA6; display: flex; align-items: center; justify-content: center; color: transparent; flex: none; }
+.pick.on { border-color: var(--gold-ink); background: #F0F8F3; }
+.pick.on .pbox { background: var(--gold-ink); border-color: var(--gold-ink); color: #fff; }
+.ptxt b { display: block; font-size: 15px; }
+.ptxt span { font-size: 13px; color: var(--muted); }
