@@ -1,10 +1,13 @@
-/* Offline support: serve from the phone's cache first, refresh it in the background. */
-var CACHE = 'alnaeem-stock-v7';
+/* Offline support. Online: always get the newest files (so updates show straight away).
+   Offline or very slow network: use the copy saved on the phone. */
+var CACHE = 'alnaeem-stock-v8';
 var ASSETS = ['./', './index.html', './styles.css', './parser.js', './report.js', './app.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(ASSETS.map(function (u) { return new Request(u, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -16,14 +19,17 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.indexOf('/gold-calculator/') !== -1) return; /* separate page, not part of the stock app */
+  var key = req.mode === 'navigate' ? './index.html' : req;
   e.respondWith(caches.open(CACHE).then(function (cache) {
-    var key = req.mode === 'navigate' ? './index.html' : req;
-    return cache.match(key, { ignoreSearch: true }).then(function (hit) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.ok) cache.put(key, res.clone());
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
+    var net = fetch(req, { cache: 'no-cache' }).then(function (res) {
+      if (res && res.ok) cache.put(key, res.clone());
+      return res;
+    });
+    var timeout = new Promise(function (resolve) { setTimeout(resolve, 3500); });
+    return Promise.race([net, timeout]).then(function (res) {
+      return res || cache.match(key, { ignoreSearch: true }).then(function (hit) { return hit || net; });
+    }).catch(function () {
+      return cache.match(key, { ignoreSearch: true });
     });
   }));
 });

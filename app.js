@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.6.0';
+  var VERSION = '1.6.1';
   var KEY = 'alnaeem-stock-v1';
   var BAR_SIZES = [1, 2.5, 5, 10, 15.55, 20, 31.1, 50, 100];
   var DEFAULT_TABLES = [
