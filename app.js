@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var KEY = 'alnaeem-stock-v1';
   var BAR_SIZES = [1, 2.5, 5, 10, 15.55, 20, 31.1, 50, 100];
   var DEFAULT_TABLES = [
@@ -37,6 +37,7 @@
   function dateShort(iso) { var d = dateObj(iso); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
   function timeNow() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function timeOf(isoStamp) { var d = new Date(isoStamp); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function noteOf(t, k) { return (t.notes && t.notes[k]) || ''; }
   function sizeLabel(s) { return fmtNum(s) + ' g'; }
   function sizeSub(s) { return P.sameSize(s, 31.1) ? '1 oz' : (P.sameSize(s, 15.55) ? '½ oz' : ''); }
   function digitsOnly(v) {
@@ -242,7 +243,8 @@
       h += '<div class="row' + (ticked ? ' done' : '') + '">';
       if (staff) h += '<button class="tick' + (ticked ? ' on' : '') + '" data-act="tick" data-t="' + t.id + '" data-k="' + k + '" aria-pressed="' + ticked + '" aria-label="Mark ' + sizeLabel(s) + ' as counted">' + ico('check', 'currentColor', 18) + '</button>';
       h += '<div class="size">' + (ed ? '<button class="rm" data-act="remove-size" data-t="' + t.id + '" data-k="' + k + '" aria-label="Remove ' + sizeLabel(s) + '">' + ico('minus', '#B42318', 16) + '</button>' : '') +
-           '<div><b>' + sizeLabel(s) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
+           '<button class="sizebtn" data-act="note" data-t="' + t.id + '" data-k="' + k + '" aria-label="' + sizeLabel(s) + (noteOf(t, k) ? ', note: ' + esc(noteOf(t, k)) : '') + '. Tap to add or change a note"><b>' + sizeLabel(s) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') +
+           (noteOf(t, k) ? '<small class="snote">' + esc(noteOf(t, k)) + '</small>' : '') + '</button></div>';
       var shops = staff ? [S.mode.toLowerCase()] : ['ho', 'br'];
       shops.forEach(function (sh) {
         var v = c[sh];
@@ -404,6 +406,7 @@
       case 'edit-sizes': editing[tid] = !editing[tid]; render(); var t2 = $('#tbl-' + tid); if (t2) t2.scrollIntoView({ block: 'start' }); break;
       case 'add-size': openAddSize(tid); break;
       case 'remove-size': removeSize(tid, b.getAttribute('data-k')); break;
+      case 'note': openNote(tid, b.getAttribute('data-k')); break;
       case 'new-count': openNewCount(); break;
       case 'staff-send': staffSend(); break;
       case 'staff-copy': staffCopy(); break;
@@ -449,6 +452,7 @@
     var t = tableById(tid);
     openSheet('Add size – ' + t.title,
       '<div class="stack"><div class="field"><label for="newSize">Weight in grams</label><input id="newSize" type="text" inputmode="decimal" placeholder="e.g. 250" autocomplete="off"></div>' +
+      '<div class="field"><label for="newNote">Note (optional – letters or numbers)</label><input id="newNote" type="text" maxlength="40" placeholder="e.g. grey, new design, Valcambi" autocomplete="off"></div>' +
       '<p class="hint" id="sizeErr" style="color:#B42318;margin:0"></p><button class="btn btn-dark btn-full" id="addSizeBtn">Add size</button></div>',
       function (sh) {
         var inp = $('#newSize', sh); setTimeout(function () { inp.focus(); }, 50);
@@ -460,10 +464,31 @@
           for (var i = 0; i < t.sizes.length; i++) if (P.sameSize(t.sizes[i], v)) { err.textContent = sizeLabel(v) + ' is already in this table'; return; }
           t.sizes.push(v); t.sizes.sort(function (a, b) { return a - b; });
           S.counts[tid][key(v)] = { ho: 0, br: 0 };
+          var nt = $('#newNote', sh).value.trim().slice(0, 40);
+          if (nt) { t.notes = t.notes || {}; t.notes[key(v)] = nt; }
           touch(); closeSheet(); render(); toast(sizeLabel(v) + ' added to ' + t.title);
         }
         $('#addSizeBtn', sh).addEventListener('click', go);
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+        $('#newNote', sh).addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+      });
+  }
+  function openNote(tid, k) {
+    var t = tableById(tid), cur = noteOf(t, k);
+    openSheet('Note for ' + fmtNum(+k) + ' g – ' + t.title,
+      '<p class="hint">Shown under the size in the app and in the image and PDF you share. Letters and numbers are both fine.</p>' +
+      '<div class="stack"><div class="field"><label for="noteTxt">Note</label><input id="noteTxt" type="text" maxlength="40" placeholder="e.g. grey" autocomplete="off" value="' + esc(cur) + '"></div>' +
+      '<button class="btn btn-dark btn-full" id="noteSave">Save note</button>' + (cur ? '<button class="btn btn-danger btn-full" id="noteDel">Remove note</button>' : '') + '</div>',
+      function (sh) {
+        var inp = $('#noteTxt', sh); setTimeout(function () { inp.focus(); }, 50);
+        function save(v) {
+          t.notes = t.notes || {};
+          if (v) t.notes[k] = v; else delete t.notes[k];
+          persist(); closeSheet(); render(); toast(v ? 'Note saved' : 'Note removed');
+        }
+        $('#noteSave', sh).addEventListener('click', function () { save(inp.value.trim().slice(0, 40)); });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(inp.value.trim().slice(0, 40)); });
+        var del = $('#noteDel', sh); if (del) del.addEventListener('click', function () { save(''); });
       });
   }
   function removeSize(tid, k) {
@@ -471,6 +496,7 @@
     function doIt() {
       t.sizes = t.sizes.filter(function (s) { return key(s) !== k; });
       delete S.counts[tid][k];
+      if (t.notes) delete t.notes[k];
       if (S.ticks && S.ticks[tid]) delete S.ticks[tid][k];
       touch(); render(); toast(fmtNum(+k) + ' g removed');
     }
@@ -634,7 +660,7 @@
   function reportTable(t, counts) {
     var rows = t.sizes.map(function (s) {
       var r = rowCalc(t, s, counts), sub = sizeSub(s);
-      return { label: sizeLabel(s) + (sub ? ' (' + sub + ')' : ''), ho: String(r.ho), br: String(r.br), pcs: String(r.pcs), hoG: fmtH(r.hoH), brG: fmtH(r.brH), tG: fmtH(r.tH) };
+      return { label: sizeLabel(s) + (sub ? ' (' + sub + ')' : ''), note: noteOf(t, key(s)), ho: String(r.ho), br: String(r.br), pcs: String(r.pcs), hoG: fmtH(r.hoH), brG: fmtH(r.brH), tG: fmtH(r.tH) };
     });
     var o = tableCalc(t, counts);
     return { title: t.title, rows: rows, tot: { ho: String(o.ho), br: String(o.br), pcs: String(o.pcs), hoG: fmtH(o.hoH), brG: fmtH(o.brH), tG: fmtH(o.tH) }, sumLine: fmtG(o.tH) + ' · ' + o.pcs + ' pcs' };

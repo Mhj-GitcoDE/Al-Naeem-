@@ -49,7 +49,7 @@
   function layoutHeight(d) {
     var h = 108;
     if (d.summary) h += 20 + 86;
-    d.tables.forEach(function (t) { h += 22 + 30 + 34 + t.rows.length * 38 + 6 + 44; });
+    d.tables.forEach(function (t) { h += 22 + 30 + 34 + 6 + 44; t.rows.forEach(function (row) { h += row.note ? 54 : 38; }); });
     h += 30 + 20 + 20;
     return h;
   }
@@ -99,14 +99,16 @@
       heads.forEach(function (h, i) { text(ctx, h, colRight(i), y + 22, font(700, 11.5), C.muted2, 'right'); });
       y += 34;
       t.rows.forEach(function (r) {
+        var rh = r.note ? 54 : 38;
         fitText(ctx, r.label, X0, y + 24, 700, 14, C.ink, 'left', SIZE_W - 6);
+        if (r.note) fitText(ctx, r.note, X0, y + 43, 600, 12.5, C.goldInk, 'left', W - 2 * PAD - 24);
         var vals = [r.ho, r.br, r.pcs, r.hoG, r.brG, r.tG];
         vals.forEach(function (v, i) {
           var bold = i === 2 || i === 5;
           fitText(ctx, v, colRight(i), y + 24, bold ? 700 : 400, 14, i === 5 ? C.goldInk : (i > 2 ? C.muted2 : C.ink), 'right', COL_W - 6);
         });
-        ctx.fillStyle = C.line; ctx.fillRect(PAD, y + 37, W - 2 * PAD, 1);
-        y += 38;
+        ctx.fillStyle = C.line; ctx.fillRect(PAD, y + rh - 1, W - 2 * PAD, 1);
+        y += rh;
       });
       y += 6;
       rr(ctx, PAD, y, W - 2 * PAD, 44, 8); ctx.fillStyle = d.single ? C.night : C.cream2; ctx.fill();
