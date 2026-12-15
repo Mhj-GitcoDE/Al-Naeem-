@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var KEY = 'alnaeem-stock-v1';
   var BAR_SIZES = [1, 2.5, 5, 10, 15.55, 20, 31.1, 50, 100];
   var DEFAULT_TABLES = [
@@ -23,8 +23,18 @@
   function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function key(size) { return String(+size); }
-  function hund(size) { return Math.round(size * 100); }            // grams × 100, exact integer
+  // A size entry is a number (31.1) or, for a second row of the same weight, a string like "31.1#2".
+  function wt(size) { return parseFloat(size); }
+  function key(size) { return typeof size === 'string' ? size : String(+size); }
+  function hund(size) { return Math.round(wt(size) * 100); }        // grams × 100, exact integer
+  function sortSizes(arr) { arr.sort(function (a, b) { return (wt(a) - wt(b)) || (String(a).length - String(b).length) || (String(a) < String(b) ? -1 : 1); }); }
+  function parserTables() {
+    return S.tables.map(function (t) {
+      var ws = [];
+      t.sizes.forEach(function (s) { if (!ws.some(function (x) { return P.sameSize(x, wt(s)); })) ws.push(wt(s)); });
+      return { id: t.id, title: t.title, sizes: ws, rows: t.sizes.map(function (s) { return { key: key(s), w: wt(s), note: noteOf(t, key(s)) }; }) };
+    });
+  }
   function fmtNum(n) { return Number((+n).toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
   function fmtH(h) { return fmtNum(h / 100); }                       // from hundredths
   function fmtG(h) { return fmtH(h) + ' g'; }
@@ -38,8 +48,8 @@
   function timeNow() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function timeOf(isoStamp) { var d = new Date(isoStamp); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function noteOf(t, k) { return (t.notes && t.notes[k]) || ''; }
-  function sizeLabel(s) { return fmtNum(s) + ' g'; }
-  function sizeSub(s) { return P.sameSize(s, 31.1) ? '1 oz' : (P.sameSize(s, 15.55) ? '½ oz' : ''); }
+  function sizeLabel(s) { return fmtNum(wt(s)) + ' g'; }
+  function sizeSub(s) { return P.sameSize(wt(s), 31.1) ? '1 oz' : (P.sameSize(wt(s), 15.55) ? '½ oz' : ''); }
   function digitsOnly(v) {
     v = String(v).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
                  .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); });
@@ -275,7 +285,7 @@
     var p = spec.split(':'), o, f;
     if (p[0] === 'a') { o = allCalc(); f = p[1]; }
     else if (p[0] === 't') { o = tableCalc(tableById(p[1])); f = p[2]; }
-    else if (p[0] === 'r') { o = rowCalc(tableById(p[1]), +p[2]); f = p[3]; }
+    else if (p[0] === 'r') { o = rowCalc(tableById(p[1]), p[2]); f = p[3]; }
     if (!o) return '';
     switch (f) {
       case 'ho': return String(o.ho);
@@ -452,6 +462,7 @@
     var t = tableById(tid);
     openSheet('Add size – ' + t.title,
       '<div class="stack"><div class="field"><label for="newSize">Weight in grams</label><input id="newSize" type="text" inputmode="decimal" placeholder="e.g. 250" autocomplete="off"></div>' +
+      '<p class="hint" style="margin:0">You can add a weight that is already in the table as a second row – just give it a note, like grey.</p>' +
       '<div class="field"><label for="newNote">Note (optional – letters or numbers)</label><input id="newNote" type="text" maxlength="40" placeholder="e.g. grey, new design, Valcambi" autocomplete="off"></div>' +
       '<p class="hint" id="sizeErr" style="color:#B42318;margin:0"></p><button class="btn btn-dark btn-full" id="addSizeBtn">Add size</button></div>',
       function (sh) {
@@ -461,12 +472,20 @@
           var err = $('#sizeErr', sh);
           if (!(v > 0) || v > 100000) { err.textContent = 'Type a weight in grams, like 250 or 15.55'; return; }
           v = Math.round(v * 100) / 100;
-          for (var i = 0; i < t.sizes.length; i++) if (P.sameSize(t.sizes[i], v)) { err.textContent = sizeLabel(v) + ' is already in this table'; return; }
-          t.sizes.push(v); t.sizes.sort(function (a, b) { return a - b; });
-          S.counts[tid][key(v)] = { ho: 0, br: 0 };
           var nt = $('#newNote', sh).value.trim().slice(0, 40);
-          if (nt) { t.notes = t.notes || {}; t.notes[key(v)] = nt; }
-          touch(); closeSheet(); render(); toast(sizeLabel(v) + ' added to ' + t.title);
+          var same = t.sizes.filter(function (x) { return P.sameSize(wt(x), v); });
+          var entry = v;
+          if (same.length) {
+            if (!nt) { err.textContent = sizeLabel(v) + ' is already in this table. To add it as another row, type a note (like grey) so you can tell them apart.'; $('#newNote', sh).focus(); return; }
+            var clash = same.some(function (x) { return noteOf(t, key(x)).toLowerCase() === nt.toLowerCase(); });
+            if (clash) { err.textContent = 'There is already a ' + sizeLabel(v) + ' row with the note "' + nt + '". Use a different note.'; return; }
+            var n = 2; while (t.sizes.indexOf(String(v) + '#' + n) !== -1) n++;
+            entry = String(v) + '#' + n;
+          }
+          t.sizes.push(entry); sortSizes(t.sizes);
+          S.counts[tid][key(entry)] = { ho: 0, br: 0 };
+          if (nt) { t.notes = t.notes || {}; t.notes[key(entry)] = nt; }
+          touch(); closeSheet(); render(); toast(sizeLabel(v) + (nt ? ' (' + nt + ')' : '') + ' added to ' + t.title);
         }
         $('#addSizeBtn', sh).addEventListener('click', go);
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
@@ -475,7 +494,7 @@
   }
   function openNote(tid, k) {
     var t = tableById(tid), cur = noteOf(t, k);
-    openSheet('Note for ' + fmtNum(+k) + ' g – ' + t.title,
+    openSheet('Note for ' + fmtNum(wt(k)) + ' g – ' + t.title,
       '<p class="hint">Shown under the size in the app and in the image and PDF you share. Letters and numbers are both fine.</p>' +
       '<div class="stack"><div class="field"><label for="noteTxt">Note</label><input id="noteTxt" type="text" maxlength="40" placeholder="e.g. grey" autocomplete="off" value="' + esc(cur) + '"></div>' +
       '<button class="btn btn-dark btn-full" id="noteSave">Save note</button>' + (cur ? '<button class="btn btn-danger btn-full" id="noteDel">Remove note</button>' : '') + '</div>',
@@ -498,9 +517,9 @@
       delete S.counts[tid][k];
       if (t.notes) delete t.notes[k];
       if (S.ticks && S.ticks[tid]) delete S.ticks[tid][k];
-      touch(); render(); toast(fmtNum(+k) + ' g removed');
+      touch(); render(); toast(fmtNum(wt(k)) + ' g removed');
     }
-    if (c.ho || c.br) confirmSheet('Remove ' + fmtNum(+k) + ' g?', 'This size has ' + (c.ho + c.br) + ' pieces counted. Removing it deletes those numbers too.', 'Remove', true, doIt);
+    if (c.ho || c.br) confirmSheet('Remove ' + fmtNum(wt(k)) + ' g' + (noteOf(t, k) ? ' (' + noteOf(t, k) + ')' : '') + '?', 'This size has ' + (c.ho + c.br) + ' pieces counted. Removing it deletes those numbers too.', 'Remove', true, doIt);
     else doIt();
   }
 
@@ -539,7 +558,7 @@
       });
   }
 
-  function parseText(txt) { return P.parseMessage(txt, S.tables.map(function (t) { return { id: t.id, title: t.title, sizes: t.sizes }; })); }
+  function parseText(txt) { return P.parseMessage(txt, parserTables()); }
   function isClean(r) {
     return r.items.length > 0 && !r.problems.length && !r.shopConflict &&
       (r.shop || r.items.every(function (i) { return i.shop; })) &&
@@ -607,12 +626,13 @@
         h += '<div class="pv-group"><h4>' + esc(t.title) + '</h4>';
         its.forEach(function (it) {
           var sh2 = it.shop || chosen;
-          var was = sh2 ? S.counts[t.id][key(it.size)][sh2.toLowerCase()] : null;
+          var rk = it.rowKey || key(it.size);
+          var was = sh2 && S.counts[t.id][rk] ? S.counts[t.id][rk][sh2.toLowerCase()] : null;
           var chg = was !== null && was !== it.count;
           if (chg) changes++;
-          var pv = sh2 ? prevVal(t.id, key(it.size), sh2.toLowerCase()) : null;
+          var pv = sh2 ? prevVal(t.id, rk, sh2.toLowerCase()) : null;
           var jmp = isJump(pv, it.count);
-          h += '<div class="pv-row' + (chg ? ' chg' : '') + '"><span>' + sizeLabel(it.size) + (it.shop ? '<span class="tag">' + it.shop + '</span>' : '') + (it.dup ? ' <span class="was">(listed twice – last one used)</span>' : '') + (jmp ? '<span class="jtag">big change · last count ' + pv + '</span>' : '') + '</span>' +
+          h += '<div class="pv-row' + (chg ? ' chg' : '') + '"><span>' + sizeLabel(it.size) + (noteOf(t, rk) ? ' <span class="was">' + esc(noteOf(t, rk)) + '</span>' : '') + (it.shop ? '<span class="tag">' + it.shop + '</span>' : '') + (it.dup ? ' <span class="was">(listed twice – last one used)</span>' : '') + (jmp ? '<span class="jtag">big change · last count ' + pv + '</span>' : '') + '</span>' +
                '<span>' + (chg ? '<span class="was">was ' + was + ' → </span>' : '') + '<b>' + it.count + '</b></span></div>';
         });
         h += '</div>';
@@ -633,7 +653,7 @@
     var before = { counts: clone(S.counts), received: clone(S.received || {}), hash: S.lastPasteHash || '' };
     var flashes = [], shops = {}, jumps = 0;
     items.forEach(function (it) {
-      var shopU = it.shop || chosen, sh = shopU.toLowerCase(), k = key(it.size);
+      var shopU = it.shop || chosen, sh = shopU.toLowerCase(), k = it.rowKey || key(it.size);
       if (isJump(prevVal(it.cat, k, sh), it.count)) jumps++;
       S.counts[it.cat][k][sh] = it.count;
       shops[shopU] = true;
@@ -820,7 +840,7 @@
   function staffMessage() {
     var sh = S.mode.toLowerCase(), counts = {};
     S.tables.forEach(function (t) { counts[t.id] = {}; t.sizes.forEach(function (s) { counts[t.id][key(s)] = S.counts[t.id][key(s)][sh]; }); });
-    return P.buildStaffMessage(S.tables, counts, S.mode, dateShort(S.date) + ', ' + timeNow());
+    return P.buildStaffMessage(parserTables(), counts, S.mode, dateShort(S.date) + ', ' + timeNow());
   }
   function staffSend() {
     var st = tickStats(); if (st.d < st.n) { toast('Tick every row first (' + st.d + '/' + st.n + ')'); return; }

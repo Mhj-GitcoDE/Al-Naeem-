@@ -112,7 +112,7 @@
       if (cat) current = cat;
 
       var sz = extractSize(l);
-      var rest = sz ? sz.rest : l;
+      var rest = (sz ? sz.rest : l).replace(/\([^)]*\)/g, ' ');
       var size = sz ? sz.size : null;
 
       // Inline both shops: "10g HO 5 BR 3"
@@ -167,10 +167,11 @@
         return;
       }
 
+      var rowKey = pickRow(t, matched, l);
       counts.forEach(function (c) {
         if (c.n > 99999) { problems.push({ line: line, reason: 'Count too large' }); return; }
-        var key = useCat + '|' + matched + '|' + (c.shop || '?');
-        var item = { cat: useCat, size: matched, count: c.n, shop: c.shop, line: line, dup: false };
+        var key = useCat + '|' + (rowKey || matched) + '|' + (c.shop || '?');
+        var item = { cat: useCat, size: matched, rowKey: rowKey, count: c.n, shop: c.shop, line: line, dup: false };
         if (seen[key] !== undefined) { items[seen[key]].dup = true; item.dup = true; items[seen[key]].overridden = true; }
         seen[key] = items.length;
         items.push(item);
@@ -190,6 +191,23 @@
       totalStated: totalStated,
       totalParsed: totalParsed
     };
+  }
+
+  // Same weight can appear on more than one row (told apart by a note, e.g. "grey").
+  // Pick the row whose note is in the line; otherwise the row without a note; otherwise the first.
+  function pickRow(t, size, l) {
+    if (!t.rows) return null;
+    var cands = t.rows.filter(function (r) { return sameSize(r.w, size); });
+    if (!cands.length) return null;
+    if (cands.length === 1) return cands[0].key;
+    var best = null, bestLen = 0;
+    cands.forEach(function (r) {
+      var n = (r.note || '').toLowerCase().trim();
+      if (n && l.indexOf(n) !== -1 && n.length > bestLen) { best = r; bestLen = n.length; }
+    });
+    if (best) return best.key;
+    for (var i = 0; i < cands.length; i++) if (!cands[i].note) return cands[i].key;
+    return cands[0].key;
   }
 
   function allSizes(tables) {
@@ -212,10 +230,11 @@
     tables.forEach(function (t) {
       out.push('');
       out.push('*' + t.title.toUpperCase() + '*');
-      t.sizes.forEach(function (s) {
-        var n = (counts[t.id] && counts[t.id][String(s)]) || 0;
+      var rows = t.rows || t.sizes.map(function (s) { return { key: String(s), w: s, note: '' }; });
+      rows.forEach(function (r) {
+        var n = (counts[t.id] && counts[t.id][r.key]) || 0;
         total += n;
-        out.push(fmtNum(s) + 'g: ' + n);
+        out.push(fmtNum(r.w) + 'g' + (r.note ? ' (' + String(r.note).replace(/[()\n]/g, ' ').trim() + ')' : '') + ': ' + n);
       });
     });
     out.push('');
