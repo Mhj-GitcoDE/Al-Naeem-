@@ -19,6 +19,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.indexOf('/gold-calculator/') !== -1) return; /* separate page, not part of the stock app */
+  if (url.pathname.indexOf('/acrobat/') !== -1) return; /* Al Naeem Jewellery Acrobat, separate page */
   var key = req.mode === 'navigate' ? './index.html' : req;
   e.respondWith(caches.open(CACHE).then(function (cache) {
     var net = fetch(req, { cache: 'no-cache' }).then(function (res) {

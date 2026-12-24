@@ -90,3 +90,13 @@ Headings such as `pamp`, `pump`, `fortuna`, `local bars` and `coins` tell it whi
 - **The PIN** is asked for when the app opens and after it has been in the background for 1 minute. It stops casual looking, but it isn't bank-level security. If you forget it, the only way back in is **Erase everything**.
 - **Updating the app:** upload the changed files to the same GitHub repository. Phones pick up the new version the next time the app is opened while online (sometimes it takes a second opening).
 - **Testing on a computer:** open the GitHub link in Chrome. Opening `index.html` straight from a folder works too, but without offline mode.
+
+---
+
+## Al Naeem Jewellery Acrobat
+
+All-in-one file converter and PDF editor (40 tools: PDF, Word, Excel, pictures, audio and video), in the `acrobat` folder.
+
+Open it at: `https://mhj-gitcode.github.io/Al-Naeem-/acrobat/`
+
+Everything runs inside the browser. Files are never uploaded. It needs internet the first time each tool loads.
