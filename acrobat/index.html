@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Al Naeem Jewellery Acrobat</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a1433"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -262,6 +263,16 @@ body.lite .aurora,body.lite .dust,body.lite .floor{display:none}
 body.lite *,body.lite *::before,body.lite *::after{animation:none!important;transition-duration:.01s!important}
 body.lite .cube{transform:rotateX(-22deg) rotateY(-32deg)}body.lite .tile,body.lite .cat3d{transform:none!important}
 
+
+/* install-as-app button + help box */
+.hd.inst{background:linear-gradient(135deg,rgba(56,225,255,.18),rgba(139,92,246,.18));color:#e0f7ff;border-color:rgba(56,225,255,.45)}
+.hd.inst:hover{background:linear-gradient(135deg,rgba(56,225,255,.3),rgba(139,92,246,.3))}
+body.app .hd.inst{display:none}
+#instHelp{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(2,6,20,.7)}
+#instHelp.on{display:grid}
+#instHelp .bx{width:min(460px,92vw);background:#0a1433;border:1px solid var(--edge);border-radius:20px;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#instHelp h3{margin:0 0 10px;color:#fff;font:800 17px Inter}#instHelp ol{margin:0 0 14px 18px;padding:0;color:var(--tx,#dbe4ff);font-size:14px;line-height:1.7;text-align:justify}
+#instHelp b{color:var(--gd2)}#instHelp button{padding:10px 18px;border:0;border-radius:12px;font:800 13px Inter;color:#1b1300;background:linear-gradient(135deg,#fff3c4,#f2c94c);cursor:pointer}
 /* PIN lock */
 body.locked>header,body.locked>main,body.locked>.floor{visibility:hidden}
 #lock{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:radial-gradient(ellipse at 50% 30%,#12245a,#050b1f 70%)}
@@ -275,17 +286,22 @@ body.locked #lock{display:grid}
 #lock .er{min-height:18px;margin-top:10px;font-size:13px;color:#fb7185}
 #lock.shake .lk{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #lockBtn{cursor:pointer}
+header{gap:10px}header .search{min-width:0;flex:0 1 300px;margin-left:auto}header .search input{min-width:0}header .hd{padding:7px 10px;font-size:12px}
+@media(max-width:1400px){header .search{flex-basis:210px}header h1 .nm{font-size:22px!important}header .sp{display:none}}
+@media(max-width:1150px){header h1 .nm{font-size:18px!important}header .search{flex-basis:150px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 </style>
 </head>
 <body>
+<div id="instHelp"><div class="bx"><h3>Put Acrobat on your desktop</h3><div id="instTxt"></div><button id="instOk">Got it</button></div></div>
 <div id="lock"><form class="lk" autocomplete="off"><div class="glogo"></div><h2>AL NAEEM JEWELLERY L.L.C</h2><p>Enter password to open Acrobat</p><input id="lockPin" type="password" inputmode="numeric" maxlength="12" autofocus aria-label="Password"><button type="submit">Unlock</button><div class="er" id="lockEr"></div></form></div>
 <div class="floor"></div>
 <header>
   <h1 id="home"><span class="lw"><span class="logo" role="img" aria-label="Al Naeem Jewellery logo"></span></span><span class="nm">AL NAEEM JEWELLERY <b>L.L.C</b></span></h1>
   <span class="sp"></span>
   <label class="search" for="q"><span>⌕</span><input id="q" placeholder="Search tools… e.g. word to pdf" autocomplete="off"><kbd>Ctrl K</kbd></label>
+  <div class="hd inst" id="instBtn" title="Put Acrobat on your desktop as an app">&#11015; INSTALL APP</div>
   <div class="hd" id="lockBtn" title="Lock the app">&#128274; LOCK</div>
   <div class="hd fx" id="fxBtn" title="3D effects: turn off for a smoother, faster screen"><span class="sw"></span>3D FX</div>
   <div class="hd" id="hdBtn" title="HD mode: every tool uses its highest quality settings"><span class="sw"></span>HD MODE</div>
@@ -597,7 +613,11 @@ T.compress={t:'Compress PDF',ic:'SMALL',c:'c-pdf',g:'pdf',d:'Make a big scanned 
     for(const f of st.files){const d=await pdfjsDoc(await readBuf(f)),o=await PDFLib.PDFDocument.create();
       for(let p=1;p<=d.numPages;p++){msg(`${f.name}: page ${p}/${d.numPages}`);prog((p-1)/d.numPages);const page=await d.getPage(p);const vp=page.getViewport({scale:1});
         const c=await renderPage(page,dpi/72);const im=await o.embedJpg(new Uint8Array(await (await canvasBlob(c,'image/jpeg',q)).arrayBuffer()));o.addPage([vp.width,vp.height]).drawImage(im,{x:0,y:0,width:vp.width,height:vp.height});c.width=c.height=0}
-      const blob=new Blob([await o.save()],{type:'application/pdf'});res.push({name:base(f.name)+' compressed.pdf',blob});msg(`${f.name}: ${kb(f.size)} → ${kb(blob.size)}`)}
+      let blob=new Blob([await o.save()],{type:'application/pdf'}),how='';
+      /* never hand back a bigger file: also try a lossless clean re-save, and keep the original if nothing is smaller */
+      try{const ls=await (await PDFLib.PDFDocument.load(await readBuf(f),{ignoreEncryption:true})).save({useObjectStreams:true});if(ls.length<blob.size){blob=new Blob([ls],{type:'application/pdf'});how=' (text kept, no quality loss)'}}catch(e){}
+      if(blob.size>=f.size){blob=new Blob([await readBuf(f)],{type:'application/pdf'});how=' — already as small as it can be, original kept'}
+      res.push({name:base(f.name)+' compressed.pdf',blob});msg(`${f.name}: ${kb(f.size)} → ${kb(blob.size)}${how}`)}
     prog(1);results(res,'compressed.zip');
   });
 },note:'Pages are re-saved as pictures, so text can no longer be selected or searched. Use it for scans and photos; keep the original for anything you may edit.'};
@@ -1317,6 +1337,24 @@ new MutationObserver(()=>{document.querySelectorAll('.tiles .tile,.cgrid .cat3d'
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.closest('.ebar'))return;const r=b.getBoundingClientRect(),z=Math.max(r.width,r.height);const s=document.createElement('span');s.className='rip';s.style.cssText=`width:${z}px;height:${z}px;left:${e.clientX-r.left-z/2}px;top:${e.clientY-r.top-z/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),650)});
 function parallax(e){const h=FXON&&document.querySelector('.hero .hi');if(!h)return;const r=h.getBoundingClientRect();if(e.clientY>r.bottom+120){h.style.transform='';return}const px=(e.clientX/innerWidth-.5),py=(e.clientY/innerHeight-.5);h.style.transform=`perspective(1200px) rotateY(${(px*6).toFixed(2)}deg) rotateX(${(-py*4).toFixed(2)}deg)`}
 
+
+/* ---- install as a desktop app ---- */
+(()=>{let ev=null;const B=$('instBtn');
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone())document.body.classList.add('app');
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});
+addEventListener('appinstalled',()=>{document.body.classList.add('app');ev=null});
+const help=h=>{$('instTxt').innerHTML=h;$('instHelp').classList.add('on')};
+$('instOk').onclick=()=>$('instHelp').classList.remove('on');$('instHelp').onclick=e=>{if(e.target.id==='instHelp')$('instHelp').classList.remove('on')};
+const LINK='https://mhj-gitcode.github.io/Al-Naeem-/acrobat/';
+B.onclick=async()=>{
+  if(ev){ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')return;return}
+  if(!/^https?:/.test(location.protocol))return help(`<ol><li>This copy is opened from a file, so it can't install itself.</li><li>Open the online link in <b>Google Chrome</b> or <b>Microsoft Edge</b>:<br><b style="word-break:break-all">${LINK}</b></li><li>Click <b>⬇ INSTALL APP</b> there, then <b>Install</b>.</li></ol>`);
+  const edge=/Edg\//.test(navigator.userAgent);
+  help(edge?`<ol><li>Click the <b>…</b> menu (top right of Edge).</li><li>Choose <b>Apps</b> → <b>Install this site as an app</b>.</li><li>Click <b>Install</b>. The Al Naeem icon appears on your desktop and in the Start menu.</li></ol>`
+    :`<ol><li>Click the <b>⋮</b> menu (top right of Chrome).</li><li>Choose <b>Cast, save and share</b> → <b>Install page as app…</b><br>(older Chrome: <b>More tools</b> → <b>Create shortcut…</b> and tick <b>Open as window</b>)</li><li>Click <b>Install</b>. The Al Naeem icon appears on your desktop and in the Start menu.</li></ol>`)};
+})();
 /* ---- PIN lock (asked again whenever the browser/tab is opened fresh) ---- */
 (()=>{const H='525c8c54d04f9b845f4fed3daf1f307ce0f7b17888615366e85bda26fabcdb0d',S='an-acrobat-v1:';
 function sha256(m){const K=[],Hh=[];let n=2,c=0;const isP=x=>{for(let i=2;i*i<=x;i++)if(x%i==0)return 0;return 1},fr=x=>(x-Math.floor(x))*4294967296|0;
