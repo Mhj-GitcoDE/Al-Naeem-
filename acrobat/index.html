@@ -339,6 +339,7 @@ const LIBS={
   heic:['https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',()=>window.heic2any],
   ocr:['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',()=>window.Tesseract],
   lame:['https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',()=>window.lamejs],
+  fontkit:['https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js',()=>window.fontkit],
   autotable:['https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',()=>window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable],
 };
 const loading={};
@@ -709,18 +710,18 @@ const DOCCSS=`.dv{width:794px;padding:72px 80px;background:#fff;color:#000;font:
 async function docxHtml(f){const r=await mammoth.convertToHtml({arrayBuffer:await readBuf(f)});return r.value||'<p></p>'}
 T.word2pdf={t:'Word → PDF',ic:'DOC→PDF',c:'c-word',g:'to',d:'Turn a Word (.docx) file into a PDF — keeps headings, bold, italic, lists, tables and pictures.',run(b){
   const st=fileBox(b,{accept:'.docx',hint:'.docx files'});
-  b.insertAdjacentHTML('beforeend',optsHTML(`<label>Make<select id="o_how"><option value="img">PDF file (looks exactly like the preview)</option><option value="print">Print / “Save as PDF” (text stays selectable)</option></select></label>`)+'<div id="pv" style="margin-top:12px"></div>');
+  b.insertAdjacentHTML('beforeend',optsHTML(`<label>Make<select id="o_how"><option value="img">PDF file (looks exactly like Word, text can be selected)</option><option value="print">Print / “Save as PDF” from the browser</option></select></label>`)+'<div id="pv" style="margin-top:12px"></div>');
   addGo('Convert to PDF',async()=>{
     if(!st.files.length)throw new Error('Add a Word file first');await need('mammoth');const res=[];
     for(const f of st.files){msg('Reading '+f.name);const html=await docxHtml(f);
       if(val('o_how')==='print'){printHtml(`<style>${DOCCSS}.dv{width:auto;padding:0}@page{margin:20mm}</style><div class="dv">${html}</div>`);msg('Choose “Save as PDF” as the printer');return}
-      await need('h2c','jspdf');res.push({name:base(f.name)+'.pdf',blob:await htmlToPdf(html,f.name)})}
+      await need('h2c','pdflib');res.push({name:base(f.name)+'.pdf',blob:await htmlToPdf(html,f.name)})}
     prog(1);results(res,'pdf files.zip');
   });
 },note:'Word files are read on this computer. Simple documents come out very close; text boxes, special fonts and complex layouts may shift a little. Old .doc files: open in Word and “Save as .docx” first.'};
 function printHtml(inner){let f=$('prf');if(f)f.remove();f=document.createElement('iframe');f.id='prf';f.style.cssText='position:fixed;left:-9999px;width:900px;height:700px;border:0';
   f.onload=()=>setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){msg('Printing is blocked here — use the downloaded file in Chrome')}},300);f.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${inner}</body></html>`;document.body.appendChild(f)}
-async function htmlPages(html,label,css,scale=2.5){ // → array of page canvases (A4, 794×1123 css px)
+async function htmlPages(html,label,css,scale=2.5,pagesText=null){ // → array of page canvases (A4, 794×1123 css px)
   const host=document.createElement('div');host.style.cssText='position:absolute;left:-10000px;top:0';host.innerHTML=`<style>${css??DOCCSS}</style><div class="dv">${html}</div>`;document.body.appendChild(host);
   const dv=host.querySelector('.dv');await Promise.all([...dv.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   try{await document.fonts.ready}catch(e){}
@@ -731,14 +732,27 @@ async function htmlPages(html,label,css,scale=2.5){ // → array of page canvase
   for(let i=0;i<cuts.length-1;i++){const y0=cuts[i],y1=Math.min(cuts[i+1],H);msg(`${label}: drawing page ${i+1} of ${cuts.length-1}`);prog(i/(cuts.length-1));
     const clip=document.createElement('div');clip.style.cssText=`position:absolute;left:-10000px;top:0;width:794px;height:${Math.ceil(y1-y0)}px;overflow:hidden;background:#fff`;
     clip.innerHTML=`<style>${css??DOCCSS}</style>`;const cl=dv.cloneNode(true);cl.style.marginTop=(-y0)+'px';clip.appendChild(cl);document.body.appendChild(clip);
+    const words=[];if(pagesText){const cr=clip.getBoundingClientRect(),tw=document.createTreeWalker(cl,NodeFilter.SHOW_TEXT),rg=document.createRange();let nd;
+      while(nd=tw.nextNode()){const tx=nd.nodeValue;if(!tx.trim())continue;const pe=nd.parentElement;if(pe&&/^(STYLE|SCRIPT)$/.test(pe.tagName))continue;
+        const cs=pe?getComputedStyle(pe):null;if(cs&&(cs.visibility==='hidden'||cs.display==='none'))continue;const re=/\S+/g;let m;
+        while(m=re.exec(tx)){rg.setStart(nd,m.index);rg.setEnd(nd,m.index+m[0].length);const rs=rg.getClientRects();if(!rs.length)continue;const r=rs[0];
+          const x=r.left-cr.left,y=r.top-cr.top;if(r.width<.5||y+r.height<1||y>cr.height-1)continue;words.push({t:m[0],x,y:y+(i?top:0),w:r.width,h:r.height})}}}
     const part=await html2canvas(clip,{scale,backgroundColor:'#fff',useCORS:true,logging:false,windowWidth:900});clip.remove();
-    const c=document.createElement('canvas');c.width=Math.round(794*scale);c.height=Math.round(PH*scale);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(part,0,i?Math.round(top*scale):0);pages.push(c)}
+    const c=document.createElement('canvas');c.width=Math.round(794*scale);c.height=Math.round(PH*scale);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(part,0,i?Math.round(top*scale):0);if(pagesText)pagesText.push(words);pages.push(c)}
   host.remove();return pages;
 }
 async function htmlToPdf(html,label,css){
-  const pages=await htmlPages(html,label,css,HD()?3.125:2.5);const{jsPDF}=jspdf;const pdf=new jsPDF({unit:'pt',format:'a4'});
-  pages.forEach((c,i)=>{if(i)pdf.addPage('a4');pdf.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,595.28,841.89,undefined,'FAST');c.width=c.height=0});
-  return pdf.output('blob');
+  await need('pdflib');const texts=[];const pages=await htmlPages(html,label,css,HD()?3.125:2.5,texts);
+  const doc=await PDFLib.PDFDocument.create(),W=595.28,Hp=841.89,k=W/794;const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  let uni=null;const needUni=texts.some(ws=>ws.some(w=>{try{font.encodeText(w.t);return false}catch(e){return true}}));
+  if(needUni){try{msg('Adding Arabic / Urdu text…');await need('fontkit');doc.registerFontkit(window.fontkit);
+    const fb=await (await fetch('https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-arabic@5.0.0/files/noto-sans-arabic-arabic-400-normal.woff')).arrayBuffer();uni=await doc.embedFont(fb,{subset:true})}catch(e){uni=null}}
+  for(let i=0;i<pages.length;i++){const c=pages[i];msg(`${label}: saving page ${i+1} of ${pages.length}`);
+    const pg=doc.addPage([W,Hp]);const im=await doc.embedJpg(new Uint8Array(await (await canvasBlob(c,'image/jpeg',.93)).arrayBuffer()));pg.drawImage(im,{x:0,y:0,width:W,height:Hp});c.width=c.height=0;
+    for(const w of texts[i]||[]){let f=font;try{font.encodeText(w.t)}catch(e){f=uni;if(!f)continue;try{f.encodeText(w.t)}catch(x){continue}}
+      const bw=w.w*k,bh=w.h*k;let size=bh*.78;const tw=f.widthOfTextAtSize(w.t,size);if(tw>0)size=Math.max(1,size*Math.min(1.25,Math.max(.6,bw/tw)));
+      try{pg.drawText(w.t,{x:w.x*k,y:Hp-(w.y*k)-bh*.8,size,font:f,opacity:0})}catch(e){}}}
+  return new Blob([await doc.save()],{type:'application/pdf'});
 }
 
 /* ---- Word → Images ---- */
