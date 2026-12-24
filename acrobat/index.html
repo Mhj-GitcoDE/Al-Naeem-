@@ -261,16 +261,32 @@ body.intool .aurora i,body.intool .dust,body.hiddenTab *{animation-play-state:pa
 body.lite .aurora,body.lite .dust,body.lite .floor{display:none}
 body.lite *,body.lite *::before,body.lite *::after{animation:none!important;transition-duration:.01s!important}
 body.lite .cube{transform:rotateX(-22deg) rotateY(-32deg)}body.lite .tile,body.lite .cat3d{transform:none!important}
+
+/* PIN lock */
+body.locked>header,body.locked>main,body.locked>.floor{visibility:hidden}
+#lock{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:radial-gradient(ellipse at 50% 30%,#12245a,#050b1f 70%)}
+body.locked #lock{display:grid}
+#lock .lk{width:min(340px,90vw);text-align:center;padding:30px 26px;border-radius:24px;background:rgba(10,20,51,.95);border:1px solid var(--edge);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+#lock .glogo{width:120px;height:84px;margin:0 auto 12px;filter:drop-shadow(0 0 10px rgba(242,201,76,.35))}
+#lock h2{margin:0 0 4px;font:800 18px Inter;letter-spacing:.06em;color:#fff}#lock p{margin:0 0 18px;color:var(--mut);font-size:13px}
+#lock input{width:100%;box-sizing:border-box;text-align:center;font:700 26px Inter;letter-spacing:.5em;padding:12px 0 12px .5em;border-radius:14px;border:1px solid var(--edge);background:#060d26;color:#fff;outline:none}
+#lock input:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(56,225,255,.2)}
+#lock button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:14px;font:800 14px Inter;color:#1b1300;background:linear-gradient(135deg,#fff3c4,#f2c94c);cursor:pointer}
+#lock .er{min-height:18px;margin-top:10px;font-size:13px;color:#fb7185}
+#lock.shake .lk{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#lockBtn{cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 </style>
 </head>
 <body>
+<div id="lock"><form class="lk" autocomplete="off"><div class="glogo"></div><h2>AL NAEEM JEWELLERY L.L.C</h2><p>Enter password to open Acrobat</p><input id="lockPin" type="password" inputmode="numeric" maxlength="12" autofocus aria-label="Password"><button type="submit">Unlock</button><div class="er" id="lockEr"></div></form></div>
 <div class="floor"></div>
 <header>
   <h1 id="home"><span class="lw"><span class="logo" role="img" aria-label="Al Naeem Jewellery logo"></span></span><span class="nm">AL NAEEM JEWELLERY <b>L.L.C</b></span></h1>
   <span class="sp"></span>
   <label class="search" for="q"><span>⌕</span><input id="q" placeholder="Search tools… e.g. word to pdf" autocomplete="off"><kbd>Ctrl K</kbd></label>
+  <div class="hd" id="lockBtn" title="Lock the app">&#128274; LOCK</div>
   <div class="hd fx" id="fxBtn" title="3D effects: turn off for a smoother, faster screen"><span class="sw"></span>3D FX</div>
   <div class="hd" id="hdBtn" title="HD mode: every tool uses its highest quality settings"><span class="sw"></span>HD MODE</div>
   <button id="back" class="hidden">← Back</button>
@@ -1300,6 +1316,28 @@ document.addEventListener('mousemove',e=>{mmE=e;if(mmQ)return;mmQ=true;requestAn
 new MutationObserver(()=>{document.querySelectorAll('.tiles .tile,.cgrid .cat3d').forEach((t,i)=>{if(!t.style.animationDelay)t.style.animationDelay=(Math.min(i,16)*35)+'ms'})}).observe($('menu'),{childList:true});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.closest('.ebar'))return;const r=b.getBoundingClientRect(),z=Math.max(r.width,r.height);const s=document.createElement('span');s.className='rip';s.style.cssText=`width:${z}px;height:${z}px;left:${e.clientX-r.left-z/2}px;top:${e.clientY-r.top-z/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),650)});
 function parallax(e){const h=FXON&&document.querySelector('.hero .hi');if(!h)return;const r=h.getBoundingClientRect();if(e.clientY>r.bottom+120){h.style.transform='';return}const px=(e.clientX/innerWidth-.5),py=(e.clientY/innerHeight-.5);h.style.transform=`perspective(1200px) rotateY(${(px*6).toFixed(2)}deg) rotateX(${(-py*4).toFixed(2)}deg)`}
+
+/* ---- PIN lock (asked again whenever the browser/tab is opened fresh) ---- */
+(()=>{const H='525c8c54d04f9b845f4fed3daf1f307ce0f7b17888615366e85bda26fabcdb0d',S='an-acrobat-v1:';
+function sha256(m){const K=[],Hh=[];let n=2,c=0;const isP=x=>{for(let i=2;i*i<=x;i++)if(x%i==0)return 0;return 1},fr=x=>(x-Math.floor(x))*4294967296|0;
+  while(c<64){if(isP(n)){if(c<8)Hh[c]=fr(Math.pow(n,1/2));K[c++]=fr(Math.pow(n,1/3))}n++}
+  const b=unescape(encodeURIComponent(m)),l=b.length*8,w=[];for(let i=0;i<b.length;i++)w[i>>2]|=b.charCodeAt(i)<<((3-i%4)*8);
+  w[l>>5]|=0x80<<(24-l%32);w[((l+64>>9)<<4)+15]=l;const h=Hh.slice(),r=(x,y)=>x>>>y|x<<32-y;
+  for(let j=0;j<w.length;j+=16){const W=[];let[a,bb,cc,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){W[i]=i<16?w[j+i]|0:(r(W[i-2],17)^r(W[i-2],19)^W[i-2]>>>10)+W[i-7]+(r(W[i-15],7)^r(W[i-15],18)^W[i-15]>>>3)+W[i-16]|0;
+      const t1=hh+(r(e,6)^r(e,11)^r(e,25))+(e&f^~e&g)+K[i]+W[i]|0,t2=(r(a,2)^r(a,13)^r(a,22))+(a&bb^a&cc^bb&cc)|0;hh=g;g=f;f=e;e=d+t1|0;d=cc;cc=bb;bb=a;a=t1+t2|0}
+    h[0]=h[0]+a|0;h[1]=h[1]+bb|0;h[2]=h[2]+cc|0;h[3]=h[3]+d|0;h[4]=h[4]+e|0;h[5]=h[5]+f|0;h[6]=h[6]+g|0;h[7]=h[7]+hh|0}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+const ok=()=>{try{return sessionStorage.getItem('an-acrobat-ok')===H}catch(e){return false}};
+const lock=()=>{document.body.classList.add('locked');const i=$('lockPin');i.value='';$('lockEr').textContent='';setTimeout(()=>i.focus(),50)};
+let fails=0,wait=0;
+$('lock').querySelector('form').onsubmit=e=>{e.preventDefault();const er=$('lockEr'),i=$('lockPin');
+  if(Date.now()<wait){er.textContent='Too many tries — wait a few seconds';return}
+  if(sha256(S+i.value)===H){fails=0;try{sessionStorage.setItem('an-acrobat-ok',H)}catch(x){}document.body.classList.remove('locked');i.value='';return}
+  fails++;if(fails>=5){wait=Date.now()+30000;fails=0;er.textContent='Wrong password. Locked for 30 seconds.'}else er.textContent='Wrong password';
+  i.value='';const L=$('lock');L.classList.remove('shake');void L.offsetWidth;L.classList.add('shake')};
+$('lockBtn').onclick=()=>{try{sessionStorage.removeItem('an-acrobat-ok')}catch(x){}lock()};
+if(!ok())lock()})();
 hdUI();fxUI();menu();const h=location.hash.slice(1);if(T[h])open(h);
 window.PSDBG={T,get E(){return E}};
 }
