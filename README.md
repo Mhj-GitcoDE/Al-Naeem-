@@ -93,7 +93,7 @@ Headings such as `pamp`, `pump`, `fortuna`, `local bars` and `coins` tell it whi
 
 ---
 
-## Al Naeem Jewellery Acrobat
+## ANJ Acrobat (Al Naeem Jewellery Acrobat)
 
 All-in-one file converter and PDF editor (40 tools: PDF, Word, Excel, pictures, audio and video), in the `acrobat` folder.
 
