@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225203855";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225203855";
-import { LOGO } from "./logo.js?v=261225203855";
-import { specs } from "./specs.js?v=261225203855";
-import { tests } from "./tests.js?v=261225203855";
-import { cad } from "./cad.js?v=261225203855";
-import { unlockFile } from "./lock.js?v=261225203855";
+import { collections, sizes } from "./designs.js?v=261225205303";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225205303";
+import { LOGO } from "./logo.js?v=261225205303";
+import { specs } from "./specs.js?v=261225205303";
+import { tests } from "./tests.js?v=261225205303";
+import { cad } from "./cad.js?v=261225205303";
+import { unlockFile } from "./lock.js?v=261225205303";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -98,6 +98,8 @@ function materials() {
   M.gold = gold(); M.satin = gold({ roughness: .46, color: 0xc48a2c });
   M.logo = new THREE.MeshBasicMaterial({ color: 0xf2c14a, toneMapped: false }); // one flat shade on every side
   M.bar = gold({ color: 0xffe597, roughness: .4, envMapIntensity: 1.7 });
+  const pic = n => { const t = new THREE.TextureLoader().load("assets/" + n); t.anisotropy = 8; return t; };
+  M.figure = gold({ color: 0xffe08c, roughness: .5, envMapIntensity: 1.7, normalMap: pic("fortune-relief.jpg"), normalScale: new THREE.Vector2(1.1, 1.1), roughnessMap: pic("fortune-frost.png") });
   M.mark = gold({ color: 0xe0a53a, roughness: .5, envMapIntensity: 1.2 });
   M.tab = gold({ roughness: .34, envMapIntensity: 1.5 });
   M.stone = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .25, roughness: .02, envMapIntensity: 2.4, ior: 2.3, iridescence: .7, iridescenceIOR: 1.6, flatShading: true, side: THREE.DoubleSide });
@@ -151,7 +153,8 @@ function make(design, size, look = "") {
   const pivots = []; // the four tabs, each on its own bend line
   for (const q of f.tabs) { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.userData.side = q.side; if (look !== "lines") g.add(new THREE.Mesh(f.tab, metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal)); body.add(g); pivots.push(g); }
   let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar);
-    // our logo on the back; the front is left clear for a figure
+    // our own goddess of fortune on the front, our logo on the back
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .97, size.h * .97), M.figure); face.position.z = size.t / 2 + .012; bar.add(face);
     const q = size.w * .0086, back = new THREE.Mesh(marks(), M.mark); back.scale.set(q, q, 1); back.rotation.y = Math.PI; back.position.z = -size.t / 2 + .02; bar.add(back); }
   let sheet = null;
   let half = null; // when cut, the drawing side is moved away so the sawn face can be seen
