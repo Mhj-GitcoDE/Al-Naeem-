@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225212246";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225212246";
-import { LOGO } from "./logo.js?v=261225212246";
-import { specs } from "./specs.js?v=261225212246";
-import { tests } from "./tests.js?v=261225212246";
-import { cad } from "./cad.js?v=261225212246";
-import { unlockFile } from "./lock.js?v=261225212246";
-import { results, mesh, YIELD } from "./results.js?v=261225212246";
+import { collections, sizes } from "./designs.js?v=261225212801";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225212801";
+import { LOGO } from "./logo.js?v=261225212801";
+import { specs } from "./specs.js?v=261225212801";
+import { tests } from "./tests.js?v=261225212801";
+import { cad } from "./cad.js?v=261225212801";
+import { unlockFile } from "./lock.js?v=261225212801";
+import { results, mesh, YIELD } from "./results.js?v=261225212801";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -284,6 +284,13 @@ function showLab(rebuild = true) {
 for (const id in TESTS) { const b = el("button", "chip", TESTS[id][0]); b.type = "button"; b.dataset.id = id; b.onclick = () => { lab.test = id; if (id === "bend") { lab.x = .5; lab.y = -.7; } else { lab.x = .12; lab.y = id === "squeeze" ? -.25 : -.6; } showLab(); }; $("#labTests").append(b); }
 for (const id in results) { const b = el("button", "key", all.find(d => d.id === id).name); b.type = "button"; b.dataset.id = id; b.onclick = () => { lab.design = id; showLab(); }; $("#labDesigns").append(b); }
 { const L = $("#labStage"); let px, py; L.onpointerdown = e => { lab.drag = true; px = e.clientX; py = e.clientY; L.setPointerCapture(e.pointerId); }; L.onpointermove = e => { if (!lab.drag) return; lab.y += (e.clientX - px) * .009; lab.x = Math.max(-1.3, Math.min(1.45, lab.x + (e.clientY - py) * .007)); px = e.clientX; py = e.clientY; }; L.onpointerup = L.onpointercancel = () => { lab.drag = false; }; L.onkeydown = e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[e.key]; if (m) { e.preventDefault(); lab.y += m[0]; lab.x += m[1]; } }; }
+
+/* the study opens on its own; every other link leads back to the designs */
+function view() {
+  const id = location.hash.slice(1), study = id === "making", was = document.body.classList.contains("study"); document.body.classList.toggle("study", study);
+  if (study !== was) { const to = !study && id && document.getElementById(id); if (to && id !== "top") to.scrollIntoView({ behavior: "instant" }); else scrollTo({ top: 0, behavior: "instant" }); }
+}
+addEventListener("hashchange", view); view();
 
 /* figures and tables of the study */
 { const t = $("#resT"), h = t.createTHead().insertRow(), kg = n => n.toFixed(0) + " N"; for (const x of ["Design", "22K weight", "Outer size", "Pull", "Bend", "Squeeze", "First note", "Finding"]) { const c = el("th", null, x); c.scope = "col"; h.append(c); }

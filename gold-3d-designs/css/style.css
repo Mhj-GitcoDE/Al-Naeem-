@@ -91,6 +91,8 @@ figcaption{margin-top:18px}figcaption strong{display:block;font-size:20px;color:
 .tag{position:absolute;padding:3px 10px;border-radius:6px;background:#0c1b52;box-shadow:0 0 0 1px var(--rule),0 3px 0 #060f33;font-size:15px;font-weight:500;color:var(--pale);white-space:nowrap;pointer-events:none}
 #lens{margin-top:20px;padding:14px 16px 16px}#lens svg{height:190px;overflow:hidden}#lens figcaption{margin-top:10px;font-size:15px;line-height:1.45;color:var(--soft)}
 #lens path{vector-effect:non-scaling-stroke;stroke:#2c1a02;stroke-width:1.2}.metal{fill:url(#saw)}.barcut{fill:#fff0b8}.tabcut{fill:#f2c14a}
+/* the study is a page of its own: only one of the two shows */
+.study main>section:not(#making),body:not(.study) #making{display:none}
 .abstract{margin:30px 0 20px;padding:24px 28px 26px;border-radius:12px;background:linear-gradient(155deg,#17307f,#0f2160 70%);box-shadow:inset 0 0 0 1px rgba(242,193,74,.25),0 7px 0 #0b1849,0 22px 30px rgba(0,0,0,.4)}.abstract p{max-width:none}.abstract h3{margin-bottom:8px;color:var(--pale)}
 .chap{display:grid;grid-template-columns:1fr 1fr;gap:30px 60px;align-items:center;margin-top:60px}.chap p{color:var(--soft);margin-bottom:14px}.flip .up{order:2}.see{background:none;box-shadow:none;padding:0}.see [data-step]{height:380px}.see svg text{font:500 17px Saira,sans-serif;fill:var(--soft)}.see figcaption{color:var(--soft);font-size:15px;position:relative;z-index:2;margin-top:10px}
 .big{font-size:26px;margin:80px 0 0;color:var(--pale)}#making h3{color:var(--pale)}
