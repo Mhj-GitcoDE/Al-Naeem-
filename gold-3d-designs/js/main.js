@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225203718";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225203718";
-import { LOGO } from "./logo.js?v=261225203718";
-import { specs } from "./specs.js?v=261225203718";
-import { tests } from "./tests.js?v=261225203718";
-import { cad } from "./cad.js?v=261225203718";
-import { unlockFile } from "./lock.js?v=261225203718";
+import { collections, sizes } from "./designs.js?v=261225203855";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225203855";
+import { LOGO } from "./logo.js?v=261225203855";
+import { specs } from "./specs.js?v=261225203855";
+import { tests } from "./tests.js?v=261225203855";
+import { cad } from "./cad.js?v=261225203855";
+import { unlockFile } from "./lock.js?v=261225203855";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -151,7 +151,8 @@ function make(design, size, look = "") {
   const pivots = []; // the four tabs, each on its own bend line
   for (const q of f.tabs) { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.userData.side = q.side; if (look !== "lines") g.add(new THREE.Mesh(f.tab, metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal)); body.add(g); pivots.push(g); }
   let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar);
-    const m = marks(), q = size.w * .0084, up = new THREE.Mesh(m.front, M.mark), back = new THREE.Mesh(m.back, M.mark); up.scale.set(q, q, 1); up.position.z = size.t / 2 - .02; back.scale.set(q * 1.6, q * 1.6, 1); back.rotation.y = Math.PI; back.position.set(-size.w * .0, 0, -size.t / 2 + .02); bar.add(up, back); }
+    // our logo on the back; the front is left clear for a figure
+    const q = size.w * .0086, back = new THREE.Mesh(marks(), M.mark); back.scale.set(q, q, 1); back.rotation.y = Math.PI; back.position.z = -size.t / 2 + .02; bar.add(back); }
   let sheet = null;
   let half = null; // when cut, the drawing side is moved away so the sawn face can be seen
   if (look === "lines") draw(body, f, pivots);
@@ -189,14 +190,10 @@ async function loadModel(d, root, body) {
   } catch { if (d === state.design) $("#text").textContent = `This model could not be loaded. Check that ${d.model} is in the repository.`; }
 }
 
-// raised marks on the show bar: our diamond on the front, our name on the back
+// our raised diamond logo for the back of the show bar
 let stamped; function marks() {
-  if (stamped) return stamped;
   const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; };
-  const make = list => new THREE.ExtrudeGeometry(list.map(([o, h]) => { const s = new THREE.Shape(pts(o)); s.holes = h.map(x => new THREE.Path(pts(x))); return s; }), { depth: .09, bevelEnabled: false, curveSegments: 1 });
-  const box = ([o]) => { const x = o.filter((_, i) => i % 2 === 0), y = o.filter((_, i) => i % 2); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
-  const name = LOGO.filter(l => { const [a, b, c, d] = box(l), y = (c + d) / 2; return b - a < 40 && y > -6.6 && y < 9.5 && a < 32 && !(y < 0 && a > 13.4); });
-  return stamped = { front: make(LOGO), back: make(name).translate(0, -2, 0) };
+  return stamped ||= new THREE.ExtrudeGeometry(LOGO.map(([o, h]) => { const s = new THREE.Shape(pts(o)); s.holes = h.map(x => new THREE.Path(pts(x))); return s; }), { depth: .09, bevelEnabled: false, curveSegments: 1 });
 }
 
 function makeLogo() {
