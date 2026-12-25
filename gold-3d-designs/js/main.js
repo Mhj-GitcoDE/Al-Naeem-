@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js";
-import { LOGO } from "./logo.js";
-import { specs } from "./specs.js";
-import { tests } from "./tests.js";
-import { cad } from "./cad.js";
-import { unlockFile } from "./lock.js";
+import { collections, sizes } from "./designs.js?v=261225203718";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225203718";
+import { LOGO } from "./logo.js?v=261225203718";
+import { specs } from "./specs.js?v=261225203718";
+import { tests } from "./tests.js?v=261225203718";
+import { cad } from "./cad.js?v=261225203718";
+import { unlockFile } from "./lock.js?v=261225203718";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
