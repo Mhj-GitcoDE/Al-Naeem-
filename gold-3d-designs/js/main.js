@@ -1,19 +1,19 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225214643";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225214643";
-import { LOGO } from "./logo.js?v=261225214643";
-import { specs } from "./specs.js?v=261225214643";
-import { tests } from "./tests.js?v=261225214643";
-import { cad } from "./cad.js?v=261225214643";
-import { unlockFile } from "./lock.js?v=261225214643";
-import { results, mesh, YIELD } from "./results.js?v=261225214643";
+import { collections, sizes } from "./designs.js?v=261225220311";
+import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225220311";
+import { LOGO } from "./logo.js?v=261225220311";
+import { specs } from "./specs.js?v=261225220311";
+import { tests } from "./tests.js?v=261225220311";
+import { cad } from "./cad.js?v=261225220311";
+import { unlockFile } from "./lock.js?v=261225220311";
+import { results, mesh, YIELD } from "./results.js?v=261225220311";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 const all = collections.flatMap(c => c.designs.map(d => ({ ...d, collection: c })));
 const frames = all.filter(d => d.style);
-const state = { design: all[0], size: sizes[3], split: 55, spinX: .1, spinY: -.45, drag: false, hold: 0, goal: 0, zoom: "real" };
+const state = { design: all[0], size: sizes[3], split: 55, spinX: .1, spinY: -.45, drag: false, hold: 0, goal: 0, zoom: "real", lock: LOCKS[all[0].style] || "tabs" };
 
 /* ---------- page content from designs.js ---------- */
 const stages = [];
@@ -48,13 +48,13 @@ for (const s of sizes) {
 }
 const rowDesign = () => state.design.style ? state.design : frames[0];
 
-const main = stage($("#stage"), () => make(state.design, state.size, "split"), { main: true, fit: .84 });
+const main = stage($("#stage"), () => make(state.design, state.size, "split", state.lock), { main: true, fit: .84 });
 stage($("#orbit"), makeOrbit, { orbit: true });
 stage($("#labStage"), () => makeLab(), { lab: true, fit: .74 });
-document.querySelectorAll("[data-hold]").forEach(n => stage(n, () => make(state.design.style ? state.design : frames[0], sizes[3], { hold: +n.dataset.hold }), { fit: .92, back: true }));
+document.querySelectorAll("[data-hold]").forEach(n => stage(n, () => make(state.design.style ? state.design : frames[0], sizes[3], { hold: +n.dataset.hold }, "tabs"), { fit: .92, back: true }));
 document.querySelectorAll("[data-step]").forEach(n => stage(n, () => make(frames[frames.length - 1], sizes[3], n.dataset.step === "held" ? { hold: 1 } : n.dataset.step), { fit: .9 }));
 
-function pick(d) { state.design = d; refresh(true); }
+function pick(d) { state.design = d; state.lock = LOCKS[d.style] || "tabs"; refresh(true); }
 function refresh(newDesign) {
   for (const b of tabs.children) b.setAttribute("aria-pressed", b.dataset.id === state.design.id);
   for (const b of sizeBox.children) b.setAttribute("aria-pressed", b.dataset.id === state.size.id);
@@ -62,6 +62,7 @@ function refresh(newDesign) {
   const f = !!state.design.style, s = state.size;
   $("#name").textContent = state.design.name; $("#text").textContent = state.design.text || "";
   $("#sizeBlock").hidden = !f; $("#spec").textContent = f ? `For a ${s.name} bar, ${s.w} × ${s.h} × ${s.t.toFixed(2)} mm` : state.design.collection.name;
+  $("#lockBlock").hidden = !f; for (const b of document.querySelectorAll("[data-lock]")) b.setAttribute("aria-pressed", b.dataset.lock === state.lock);
   $("#rowName").textContent = rowDesign().name;
   showSpecs();
   drop(main); if (newDesign) for (const s of stages) if (s.kind === "lineup" || s.back) drop(s);
@@ -133,28 +134,31 @@ function hatching() {
 }
 // adds the line-drawing version of a frame to a body; c is "Cut" when only one side is drawn
 function draw(body, f, pivots, c = "", mat = k => M[k + c]) {
-  for (const g of [f.gold, f.satin, f.bail]) if (g) body.add(new THREE.Mesh(g, mat("face")), new THREE.Mesh(g, mat("rim")));
+  for (const g of f.skins) body.add(new THREE.Mesh(g, mat("face")), new THREE.Mesh(g, mat("rim")));
   for (const g of edgesOf(f)) body.add(new THREE.LineSegments(g, mat("line")));
   body.add(new THREE.LineSegments(f.ribs, mat("rib")));
   const te = f.tabEdges ||= new THREE.EdgesGeometry(f.tab, 24);
   for (const p of pivots) p.add(new THREE.Mesh(f.tab, mat("face")), new THREE.LineSegments(te, mat("line")));
-  if (f.stones) { const e = f.stoneEdges ||= new THREE.TorusGeometry(.5, .035, 4, 20), m = new THREE.InstancedMesh(e, mat("rim").clone(), f.stones.matrices.length); m.material.side = THREE.DoubleSide; m.material.onBeforeCompile = () => {}; m.material.clippingPlanes = mat("rim").clippingPlanes; f.stones.matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; body.add(m); }
+  if (f.stones) { const e = f.stoneEdges ||= new THREE.TorusGeometry(.5, .035, 4, 20), m = new THREE.InstancedMesh(e, mat("rim").clone(), (f.stones.all ||= [...f.stones.matrices, ...f.lid.stones]).length); m.material.side = THREE.DoubleSide; m.material.onBeforeCompile = () => {}; m.material.clippingPlanes = mat("rim").clippingPlanes; f.stones.all.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; body.add(m); }
 }
 
 const store = new Map();
-function shape(style, size) { const k = style + size.id; if (!store.has(k)) store.set(k, buildFrame(style, size)); return store.get(k); }
+function shape(style, size, lock = LOCKS[style] || "tabs") { const k = style + size.id + lock; if (!store.has(k)) store.set(k, buildFrame(style, size, lock)); return store.get(k); }
 
-function make(design, size, look = "") {
+function make(design, size, look = "", lock) {
   const spin = new THREE.Group(), body = new THREE.Group(), root = new THREE.Group(); root.add(spin); spin.add(body);
   if (!design.style) { loadModel(design, root, body); return root; }
-  const f = shape(design.style, size), S = f.spec, cut = look === "split" ? "Cut" : "";
+  const f = shape(design.style, size, lock), S = f.spec, lid = new THREE.Group(), cut = look === "split" ? "Cut" : "";
   const metal = look === "wax" ? M.wax : look === "raw" ? M.raw : M["gold" + cut], satin = look === "wax" ? M.wax : look === "raw" ? M.raw : M["satin" + cut];
   if (look !== "lines") {
-    body.add(new THREE.Mesh(f.gold, metal)); const bail = new THREE.Mesh(f.bail, metal); bail.name = "bail"; body.add(bail); if (f.satin) body.add(new THREE.Mesh(f.satin, satin));
+    body.add(new THREE.Mesh(f.gold, metal)); body.add(lid); const bail = new THREE.Mesh(f.bail, metal); bail.name = "bail"; lid.add(bail, new THREE.Mesh(f.lid.gold, metal)); if (f.lid.satin) lid.add(new THREE.Mesh(f.lid.satin, satin));
+    if (f.lid.stones.length) { const m = new THREE.InstancedMesh(f.stones.geometry, M["stone" + cut], f.lid.stones.length); f.lid.stones.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; lid.add(m); } if (f.satin) body.add(new THREE.Mesh(f.satin, satin));
     if (f.stones) { const m = new THREE.InstancedMesh(f.stones.geometry, M["stone" + cut], f.stones.matrices.length); f.stones.matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; m.name = "stones"; body.add(m); }
   }
   const pivots = []; // the four tabs, each on its own bend line
-  for (const q of f.tabs) { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.userData.side = q.side; if (look !== "lines") g.add(new THREE.Mesh(f.tab, metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal)); body.add(g); pivots.push(g); }
+  const steel = metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal; let screw = null;
+  if (f.screw && look !== "lines") { screw = new THREE.Group(); screw.add(new THREE.Mesh(f.screw.metal, steel), new THREE.Mesh(f.screw.slot, M.face)); screw.position.set(f.screw.x, f.screw.y, f.screw.z); body.add(screw); }
+  for (const q of f.tabs) { const h = new THREE.Group(), g = new THREE.Group(); h.position.set(q.x, q.y, q.z); h.rotation.z = q.ang; h.add(g); g.userData.side = 1; if (look !== "lines") g.add(new THREE.Mesh(f.tab, steel)); body.add(h); pivots.push(g); }
   let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar);
     // the lady of plenty on the front, our logo on the back
     const face = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .97, size.h * .97), M.figure); face.position.z = size.t / 2 + .012; bar.add(face);
@@ -162,10 +166,10 @@ function make(design, size, look = "") {
   let sheet = null;
   let half = null; // when cut, the drawing side is moved away so the sawn face can be seen
   if (look === "lines") draw(body, f, pivots);
-  else if (cut) { half = new THREE.Group(); body.add(half); draw(half, f, f.tabs.map(q => { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); half.add(g); return g; }), cut); }
+  else if (cut) { half = new THREE.Group(); body.add(half); draw(half, f, f.tabs.map(q => { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.z = q.ang; half.add(g); return g; }), cut); }
   if (cut) {
     // fill the cut: count skins, then paint the hatch only where the saw meets metal
-    for (const g of [f.gold, f.satin, f.bail]) if (g) for (const m of [M.countBack, M.countFront]) { const x = new THREE.Mesh(g, m); x.renderOrder = -3; body.add(x); }
+    for (const g of f.skins) for (const m of [M.countBack, M.countFront]) { const x = new THREE.Mesh(g, m); x.renderOrder = -3; body.add(x); }
     sheet = new THREE.Group(); const hh = S.top - S.bottom, d = size.w * .62, pg = new THREE.PlaneGeometry(d, hh * 1.04).rotateY(Math.PI / 2);
     const uv = pg.attributes.uv, pp = pg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pp.getZ(i) * 14 / size.w * .8, pp.getY(i) * 14 / size.w * .8);
     const cap = new THREE.Mesh(pg, M.cap); cap.renderOrder = -2; const film = new THREE.Mesh(pg, M.sheet); film.renderOrder = 5; const edge = new THREE.LineSegments(new THREE.EdgesGeometry(pg), M.sheetLine); edge.renderOrder = 6; sheet.add(cap, film, edge); sheet.position.y = (S.top + S.bottom) / 2; body.add(sheet);
@@ -173,7 +177,7 @@ function make(design, size, look = "") {
   if (look === "raw") { const g = new THREE.CylinderGeometry(1.5, 1.1, 7, 20).translate(0, S.bottom - 2.6, 0), h = new THREE.CylinderGeometry(3.2, 2.4, 2.4, 28).translate(0, S.bottom - 7, 0); body.add(new THREE.Mesh(merge([g, h]), M.raw)); }
   const lo = look === "raw" ? S.bottom - 8.2 : S.bottom;
   body.position.y = -(S.top + lo) / 2;
-  root.userData = { h: S.top - lo, w: S.W, S, lo, mid: (S.top + lo) / 2, sheet, half, body, bar, pivots, size };
+  root.userData = { h: S.top - lo, w: S.W, S, lo, mid: (S.top + lo) / 2, sheet, half, body, lid, screw, lock: S.lock, bar, pivots, size };
   hold(root, look.hold ?? (cut ? state.hold : 0));
   return root;
 }
@@ -182,6 +186,11 @@ function make(design, size, look = "") {
 function hold(root, k) {
   const { bar, pivots, S, size } = root.userData; if (!pivots) return;
   const ease = x => x * x * (3 - 2 * x), a = ease(Math.min(1, k / .6)), b = ease(Math.max(0, (k - .6) / .4));
+  if (root.userData.lock === "slide") { // lift the top, slide the bar down its slot, close the top, turn the screw in
+    const { lid, screw } = root.userData, at = (p, q) => ease(Math.max(0, Math.min(1, (k - p) / (q - p)))), up = at(.02, .22) - at(.66, .88), out = k <= 0 || k >= 1 ? 0 : at(0, .08) - at(.88, 1), h = size.h;
+    lid.position.set(up * S.W * .95, up * h * .22, 0); lid.rotation.z = -up * .3; if (screw) { screw.position.z = -S.T - out * size.w * .55; screw.rotation.z = out * 9; screw.position.x += 0; }
+    if (bar) { bar.visible = k > .2; bar.position.set(0, (1 - at(.24, .64)) * h * 1.08, S.seat); } return;
+  }
   if (bar) { bar.visible = k > 0; bar.position.z = S.seat - (1 - a) * size.w * 1.1; }
   for (const p of pivots) p.rotation.y = p.userData.side * b * Math.PI / 2 * .98;
 }
@@ -215,7 +224,8 @@ let opened = 0;
 function makeOrbit() {
   const root = new THREE.Group(), all = new THREE.Group(); root.add(all); const logo = makeLogo(); all.add(logo);
   const plate = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[-23.5, 34], [23.5, 34], [49, 14.8], [49, 10.5], [0, -34], [-49, 10.5], [-49, 14.8]].map(q => new THREE.Vector2(...q)))), new THREE.MeshBasicMaterial({ color: 0x0c1c55, side: THREE.DoubleSide })); plate.position.z = -1.4; logo.children[0].add(plate);
-  const ring = frames.map(d => { const g = make(d, sizes[3], { hold: 1 }); all.add(g); return g; });
+  // one frame for every bar size, big and small taking turns, each in a different design and all at one scale
+  const ring = [8, 0, 6, 2, 7, 1, 5, 3, 4].filter(i => sizes[i]).map((i, j) => { const g = make(frames[(j * 3 + 6) % frames.length], sizes[i], { hold: 1 }), tag = plaque(sizes[i].name); g.userData.tag = tag; all.add(g, tag); return g; });
   const n = 420, p = new Float32Array(n * 3), seed = []; for (let i = 0; i < n; i++) { seed.push([(Math.random() - .5) * 30, Math.random() * 14, (Math.random() - .7) * 18, .15 + Math.random() * .5, Math.random() * 6]); }
   const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "#fff"); gr.addColorStop(.25, "rgba(255,220,130,.9)"); gr.addColorStop(1, "rgba(255,190,60,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const dust = new THREE.Points(g, new THREE.PointsMaterial({ size: .11, map: new THREE.CanvasTexture(c), color: 0xffcf66, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; all.add(dust);
@@ -224,12 +234,18 @@ function makeOrbit() {
   const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); const rays = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xffc83d, transparent: true, opacity: .22 })); all.add(rays);
   root.userData = { h: 1, w: 1, logo, ring, dust, seed, rays }; return root;
 }
+function plaque(text) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 80; const x = c.getContext("2d"), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const ink = () => { x.clearRect(0, 0, 256, 80); x.font = "600 46px Saira, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 9; x.strokeStyle = "rgba(6,14,48,.85)"; x.strokeText(text, 128, 42); x.fillStyle = "#ffe9b0"; x.fillText(text, 128, 42); t.needsUpdate = true; };
+  ink(); document.fonts?.load("600 46px Saira").then(ink); return new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+}
 function placeOrbit(r, I, t) {
   const U = I.userData, W = r.width * k, H = r.height * k, wide = vw > 860; if (!document.body.classList.contains("locked")) opened = Math.min(1, opened + (calm.matches ? 1 : .0075));
-  const e = 1 - Math.pow(1 - opened, 3), R = Math.min(W * (wide ? .37 : .42), 7.4) * e, ls = Math.min(W * (wide ? .29 : .56), H * .5) / 98 * (1.5 - .5 * e);
-  U.logo.scale.setScalar(ls); U.logo.position.set(0, H * .07, 0); U.logo.children[0].rotation.set(look.y * .16, Math.sin(t * .5) * .16 + look.x * .18, 0);
-  const n = U.ring.length, tilt = (wide ? .41 : 1.12) + look.y * .06, fs = Math.min(H * (wide ? .28 : .31), W * .27) / 40;
-  U.ring.forEach((g, i) => { const a = i / n * Math.PI * 2 + t * .16 + look.x * .25 + (1 - e) * 4, x = Math.cos(a) * R, z = Math.sin(a) * R * .72; g.position.set(x, H * (wide ? .075 : .06) - z * tilt + Math.sin(t * .8 + i) * .06, z); g.scale.setScalar(fs * (.35 + .65 * e)); g.children[0].rotation.set(.06, -.5 * Math.cos(a) + Math.sin(t * .7 + i * 2) * .22 + (1 - e) * 6, 0); });
+  const e = 1 - Math.pow(1 - opened, 3), R = Math.min(W * (wide ? .37 : .42), 7.4) * e, ls = Math.min(W * (wide ? .29 : .56), H * .52) / 98 * (1.5 - .5 * e);
+  U.logo.scale.setScalar(ls); U.logo.position.set(0, H * .10, 0); U.logo.children[0].rotation.set(look.y * .16, Math.sin(t * .5) * .16 + look.x * .18, 0);
+  const n = U.ring.length, tilt = (wide ? .41 : 1.12) + look.y * .06, fs = Math.min(H * (wide ? .36 : .27), W * .30) / 70;
+  U.ring.forEach((g, i) => { const a = i / n * Math.PI * 2 + t * .16 + look.x * .25 + (1 - e) * 4, x = Math.cos(a) * R, z = Math.sin(a) * R * .34, half = g.userData.h * fs / 2, ry = H * (wide ? .27 : .33); g.position.set(x, Math.max(-H / 2 + half + H * .07, H * (wide ? .03 : .05) - Math.sin(a) * ry * e) + Math.sin(t * .8 + i) * .06, z); g.scale.setScalar(fs * (.35 + .65 * e)); g.children[0].rotation.set(.06, -.5 * Math.cos(a) + Math.sin(t * .7 + i * 2) * .22 + (1 - e) * 6, 0);
+    const T = g.userData.tag, s = g.scale.x, w = Math.max(.95, Math.min(1.5, W * .1)); T.scale.set(w, w * .3125, 1); T.position.set(g.position.x, g.position.y - g.userData.h * s / 2 - w * .17, z + .1); T.material.opacity = Math.max(0, e * 2 - 1); });
   const p = U.dust.geometry.attributes.position; U.seed.forEach((s, i) => p.setXYZ(i, s[0] + Math.sin(t * .3 + s[4]) * .5, (s[1] + t * s[3]) % 14 - 7, s[2])); p.needsUpdate = true;
   U.rays.rotation.z = t * .02; U.rays.material.opacity = .22 * e;
 }
@@ -296,7 +312,7 @@ addEventListener("hashchange", view); view();
 { const t = $("#resT"), h = t.createTHead().insertRow(), kg = n => n.toFixed(0) + " N"; for (const x of ["Design", "22K weight", "Outer size", "Pull", "Bend", "Squeeze", "First note", "Finding"]) { const c = el("th", null, x); c.scope = "col"; h.append(c); }
   const b = t.createTBody(); for (const d of frames) { const R = results[d.id]; if (!R) continue; const lim = q => R[q] ? R[q][0] * YIELD / R[q][1] : null, p = lim("tug"), s = lim("squeeze"), row = b.insertRow(), c = el("th", null, d.name); c.scope = "row"; row.append(c);
     const find = p != null && p < 20 ? "Thicken the ring" + (s < 20 ? " and sides" : "") : s < 20 ? "Thicken the sides" : p == null ? "Pull test to do" : "Meets the targets, just"; for (const v of [R.grams.toFixed(1) + " g", R.size.map(x => x.toFixed(1)).join(" × ") + " mm", p == null ? "Not tested" : kg(p), kg(lim("bend")), kg(s), R.modes[0] + " Hz", find]) row.append(el("td", v === "Meets the targets, just" ? "ok" : /Thicken/.test(v) ? "bad" : null, v)); } }
-{ const W = 700, n = frames.length, scale = 17; let o = ""; frames.forEach((d, i) => { const f = shape(d.style, sizes[3]), S = f.spec, cx = (i % 4 + .5) * W / 4 + (i > 3 ? W / 8 : 0), cy = i > 3 ? 235 : 75, x0 = S.hw - 1.6, sh = S.b / 2 - .8; const P = p => p.map((q, j) => (j ? "L" : "M") + (cx + (q[0] - S.hw - sh) * scale).toFixed(1) + " " + (cy - q[1] * scale).toFixed(1)).join("") + "Z", z0 = S.seat - .625, z1 = S.seat + .625, e = 7.9; o += `<path d="${P([[x0, z0], [e, z0], [e, z1], [x0, z1]])}" fill="#fff0b8" stroke="#2c1a02"/>` + f.section(0).filter(p => p[0][0] > 0).map(p => `<path d="${P(p)}" fill="#f2c14a" stroke="#2c1a02"/>`).join("") + `<text x="${cx}" y="${cy + 68}">${d.name}</text>`; }); $("#secs").innerHTML = o; }
+{ const W = 700, n = frames.length, scale = 17; let o = ""; frames.forEach((d, i) => { const f = shape(d.style, sizes[3], "tabs"), S = f.spec, cx = (i % 4 + .5) * W / 4 + (i > 3 ? W / 8 : 0), cy = i > 3 ? 235 : 75, x0 = S.hw - 1.6, sh = S.b / 2 - .8; const P = p => p.map((q, j) => (j ? "L" : "M") + (cx + (q[0] - S.hw - sh) * scale).toFixed(1) + " " + (cy - q[1] * scale).toFixed(1)).join("") + "Z", z0 = S.seat - .625, z1 = S.seat + .625, e = 7.9; o += `<path d="${P([[x0, z0], [e, z0], [e, z1], [x0, z1]])}" fill="#fff0b8" stroke="#2c1a02"/>` + f.section(0).filter(p => p[0][0] > 0).map(p => `<path d="${P(p)}" fill="#f2c14a" stroke="#2c1a02"/>`).join("") + `<text x="${cx}" y="${cy + 68}">${d.name}</text>`; }); $("#secs").innerHTML = o; }
 { const X = i => 60 + (mesh[i][0] - 30000) / 90000 * 390, Y = v => 262 - v / 100 * 232, names = ["Pull", "Squeeze", "Bend"], ix = [1, 3, 2], col = ["#f7c51f", "#7fd0ff", "#ffffff"]; let o = ""; for (const v of [0, 25, 50, 75, 100]) o += `<path d="M60 ${Y(v)}H450" stroke="rgba(195,203,232,.2)"/><text x="50" y="${Y(v) + 5}" style="text-anchor:end">${v}</text>`; o += `<path d="M60 ${Y(90)}H450" stroke="#ff8f6b" stroke-dasharray="6 5"/><text x="66" y="${Y(90) - 7}" style="text-anchor:start;fill:#ffb199">Yield, 90 MPa</text>`; ix.forEach((k, j) => { o += `<path d="${mesh.map((m, i) => (i ? "L" : "M") + X(i) + " " + Y(m[k])).join("")}" fill="none" stroke="${col[j]}" stroke-width="2.5"/>` + mesh.map((m, i) => `<circle cx="${X(i)}" cy="${Y(m[k])}" r="4.5" fill="${col[j]}"/>`).join("") + `<text x="${X(3) + 10}" y="${Y(mesh[3][k]) + 5}" style="text-anchor:start;fill:${col[j]}">${names[j]}</text>`; }); mesh.forEach((m, i) => { if (i !== 2) o += `<text x="${X(i)}" y="284" text-anchor="middle">${Math.round(m[0] / 1000)}k</text>`; }); o += `<text x="255" y="306" text-anchor="middle">Unknowns solved</text>`; $("#conv").innerHTML = o; }
 
 function drop(s) { if (s.item) { scene.remove(s.item); s.item.traverse(o => o.isInstancedMesh && o.dispose()); s.item = null; } }
@@ -305,10 +321,10 @@ function drop(s) { if (s.item) { scene.remove(s.item); s.item.traverse(o => o.is
 const bench = { mode: "cut", v: 50, drag: false, x: .82, y: -.5 }, benchPlane = new THREE.Plane(), benchTop = new THREE.Plane();
 function makeBench() {
   hatching();
-  const d = rowDesign(), size = sizes.find(s => s.id === "10g") || sizes[0], root = make(d, size, { hold: 1 }), U = root.userData, body = U.bar.parent, f = shape(d.style, size);
+  const d = rowDesign(), size = sizes.find(s => s.id === "10g") || sizes[0], root = make(d, size, { hold: 1 }, state.lock), U = root.userData, body = U.bar.parent, f = shape(d.style, size, state.lock);
   const own = new Map(), clip = m => { if (!own.has(m)) { const c = m.clone(); c.clippingPlanes = [benchPlane]; own.set(m, c); } return own.get(m); };
   body.traverse(o => { if (o.isMesh) o.material = clip(o.material); });
-  const lines = new THREE.Group(), mine = {}, tops = U.pivots.map(p => { const g = new THREE.Group(); g.position.copy(p.position); g.rotation.copy(p.rotation); lines.add(g); return g; });
+  const lines = new THREE.Group(), mine = {}, tops = U.pivots.map(p => { const h = new THREE.Group(), g = new THREE.Group(); h.position.copy(p.parent.position); h.rotation.copy(p.parent.rotation); g.rotation.copy(p.rotation); h.add(g); lines.add(h); return g; });
   draw(lines, f, tops, "", k => { if (!mine[k]) { mine[k] = M[k].clone(); mine[k].onBeforeCompile = M[k].onBeforeCompile; mine[k].clippingPlanes = [benchTop]; } return mine[k]; }); body.add(lines);
   const cap = new THREE.Group(); body.add(cap); Object.assign(U, { f, cap, lines, body, bail: body.getObjectByName("bail"), stones: body.getObjectByName("stones"), size, barMat: new THREE.MeshBasicMaterial({ color: 0xffedb0, side: THREE.DoubleSide }), capMat: new THREE.MeshBasicMaterial({ map: hatch, side: THREE.DoubleSide }), at: null });
   return root;
@@ -319,7 +335,7 @@ function placeBench(r, root) {
   const U = root.userData, S = U.S, s = U.size, cut = bench.mode === "cut", v = bench.v / 100, spin = root.children[0];
   spin.rotation.set(bench.x, bench.y, 0); U.cap.visible = U.lines.visible = cut;
   const lim = S.hh - S.r - .6, y = lerp(-lim, lim, v), e = cut ? 0 : v;
-  U.bail.position.y = e * s.w * .55; U.bar.position.z = S.seat - Math.max(0, e - .25) * s.w * 1.1; if (U.stones) U.stones.position.z = e * s.w * .4;
+  U.bail.position.y = e * s.w * (U.lock === "slide" ? .22 : .55); if (U.lock === "slide") { U.lid.position.y = e * s.h * .3; U.bar.position.set(0, Math.max(0, e - .1) * s.h * .42, S.seat); if (U.screw) U.screw.position.z = -S.T - e * s.w * .5; } else U.bar.position.z = S.seat - Math.max(0, e - .25) * s.w * 1.1; if (U.stones) U.stones.position.z = e * s.w * .4;
   // the tabs are part of the frame: they stay on it and open first, then the bar can leave
   U.pivots.forEach(p => { p.rotation.y = p.userData.side * Math.PI / 2 * .98 * (1 - Math.min(1, e / .25)); });
   root.updateMatrixWorld(true);
@@ -329,9 +345,9 @@ function placeBench(r, root) {
       for (const p of U.f.section(y)) U.cap.add(poly(p, y + .01, U.capMat)); magnify(U, y); const a = s.w / 2, z0 = S.seat - s.t / 2, z1 = S.seat + s.t / 2; U.cap.add(poly([[-a, z0], [a, z0], [a, z1], [-a, z1]], y + .02, U.barMat)); }
   } else benchPlane.set(new THREE.Vector3(0, 1, 0), 1e4);
   // name each part, with a line to the spot it belongs to
-  const b = S.b, tabZ = U.pivots[0].position.z, list = cut
-    ? [["Front lip", [-S.hw - S.p * .4, y, S.zs + .3], -1], ["Step for the bar", [-S.hw - S.p, y, S.seat], -1], ["Gold bar, " + s.t + " mm", [s.w * .2, y, S.seat], 1], ["22K border", [S.hw + b * .6, y, 0], 1]]
-    : [["Bail", [s.w * .1, S.top - s.w * .2 + U.bail.position.y, 0], 1], U.stones ? ["Stones", [-S.hw - b / 2, S.hh * .3, S.T + U.stones.position.z], -1] : null, ["22K frame", [-S.hw - b * .6, -S.hh * .45, S.T * .6], -1], ["Gold bar", [s.w * .3, s.h * .1, U.bar.position.z], 1], ["Holding tabs, part of the frame", [U.pivots[2].position.x, U.pivots[2].position.y, tabZ - s.w * .1], 1]].filter(Boolean);
+  const b = S.b, pv = U.pivots[2]?.parent.position, held = U.lock === "slide" ? [["Top piece", [-S.hw * .8, U.lid.position.y + S.hh + b * .5, S.T * .6], -1], ["Screw", [U.screw?.position.x || 0, U.screw?.position.y || 0, U.screw?.position.z || 0], 1]] : [[U.lock === "prongs" ? "Corner prongs, part of the frame" : "Holding tabs, part of the frame", [pv.x, pv.y, pv.z - s.w * .1], 1]], list = cut
+    ? [["Front lip", [-S.hw - S.p * .4, y, S.zs + .3], -1], [U.lock === "slide" ? "Slot for the bar" : "Step for the bar", [-S.hw - S.p, y, S.seat], -1], ["Gold bar, " + s.t + " mm", [s.w * .2, y, S.seat], 1], ["22K border", [S.hw + b * .6, y, 0], 1]]
+    : [["Bail", [s.w * .1, S.top - s.w * .2 + U.bail.position.y, 0], 1], U.stones ? ["Stones", [-S.hw - b / 2, S.hh * .3, S.T + U.stones.position.z], -1] : null, ["22K frame", [-S.hw - b * .6, -S.hh * .45, S.T * .6], -1], ["Gold bar", [s.w * .3, s.h * .1, U.bar.position.z], 1], ...held].filter(Boolean);
   while (tags.children.length < list.length) tags.append(el("span", "tag")); while (tags.children.length > list.length) tags.lastChild.remove();
   const pts = list.map(([n, p, side]) => { v3.set(...p); U.body.localToWorld(v3).project(camera); return { n, side, x: (v3.x + 1) / 2 * vw - r.left, y: (1 - v3.y) / 2 * vh - r.top }; });
   let d = ""; for (const side of [-1, 1]) { let ly = -99; for (const q of pts.filter(q => q.side === side).sort((a, b) => a.y - b.y)) { q.ly = Math.max(ly + 34, Math.min(r.height - 20, q.y - 26)); ly = q.ly; } }
@@ -344,12 +360,12 @@ function magnify(U, y) {
   const svg = $("#lens svg"), z1 = S.seat + s.t / 2, z0 = S.seat - s.t / 2, tt = s.w * .022 + .1, tl = s.w * .14, hx = S.hw + S.p; svg.setAttribute("viewBox", `${x0} ${-top} ${w} ${h}`);
   svg.querySelector(".metal").setAttribute("d", U.f.section(y).filter(p => p[0][0] > 0).map(P).join(""));
   svg.querySelector(".barcut").setAttribute("d", P([[x0 - 1, z0], [s.w / 2, z0], [s.w / 2, z1], [x0 - 1, z1]]));
-  svg.querySelector(".tabcut").setAttribute("d", P([[hx + tt, -S.T], [hx + tt, -S.T - tt / 2], [hx + tt - tl, -S.T - tt / 2], [hx + tt - tl, -S.T + tt / 2 - .02], [hx, -S.T + tt / 2 - .02]]));
+  svg.querySelector(".tabcut").style.display = U.lock === "tabs" ? "" : "none"; svg.querySelector(".tabcut").setAttribute("d", P([[hx + tt, -S.T], [hx + tt, -S.T - tt / 2], [hx + tt - tl, -S.T - tt / 2], [hx + tt - tl, -S.T + tt / 2 - .02], [hx, -S.T + tt / 2 - .02]]));
 }
 const benchStage = $("#benchStage"); stage(benchStage, makeBench, { bench: true, back: true, fit: .66 });
 for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => { bench.mode = b.dataset.mode; bench.v = bench.mode === "cut" ? 50 : 70; $("#benchRange").value = bench.v; bench.x = bench.mode === "cut" ? .82 : .3; bench.y = bench.mode === "cut" ? -.5 : -.95; benchText(); };
 $("#benchRange").oninput = e => { bench.v = +e.target.value; };
-function benchText() { const c = bench.mode === "cut"; for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === bench.mode); $("#lens").hidden = !c; $("#lo").textContent = c ? "Bottom" : "Together"; $("#hi").textContent = c ? "Top" : "Apart"; $("#benchRange").setAttribute("aria-label", c ? "Move the cut up or down" : "Pull the parts apart"); $("#benchNote").textContent = c ? "Move the cut up and down. Below it is gold; the drawing above it is the part that was lifted off. The striped face is the sawn metal, with the bar sitting in its step." : "Slide to take it apart. The tabs are one piece with the frame: they open first, then the bar comes out of the back. Nothing is glued or soldered to the bar."; }
+function benchText() { const c = bench.mode === "cut"; for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === bench.mode); $("#lens").hidden = !c; $("#lo").textContent = c ? "Bottom" : "Together"; $("#hi").textContent = c ? "Top" : "Apart"; $("#benchRange").setAttribute("aria-label", c ? "Move the cut up or down" : "Pull the parts apart"); $("#benchNote").textContent = c ? "Move the cut up and down. Below it is gold; the drawing above it is the part that was lifted off. The striped face is the sawn metal, with the bar sitting in its step." : "Slide to take it apart. The part that holds the bar opens first, then the bar comes out. Nothing is glued or soldered to it."; }
 benchText();
 { let px, py; benchStage.onpointerdown = e => { bench.drag = true; px = e.clientX; py = e.clientY; benchStage.setPointerCapture(e.pointerId); }; benchStage.onpointermove = e => { if (!bench.drag) return; bench.y += (e.clientX - px) * .009; bench.x = Math.max(-.5, Math.min(1.45, bench.x + (e.clientY - py) * .007)); px = e.clientX; py = e.clientY; }; benchStage.onpointerup = benchStage.onpointercancel = () => { bench.drag = false; };
   benchStage.onkeydown = e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[e.key]; if (m) { e.preventDefault(); bench.y += m[0]; bench.x += m[1]; } }; }
@@ -392,6 +408,7 @@ function place(s, r, t) {
   if (s.main && state.zoom === "real" && U.S) { // one scale for every size, standing on the same line
     const big = shape(state.design.style, sizes[sizes.length - 1]).spec, z1 = Math.min((r.height - 76) / (big.top - big.bottom), r.width / (big.W * 1.42)) * k; z = z1; base = r.bottom - 56;
   }
+  if (s.main && U.lock === "slide" && state.hold > 0 && state.hold < 1) z *= .6;
   if (s.main) { s.z = s.z && !calm.matches && Math.abs(s.z / z - 1) > .002 ? lerp(s.z, z, .12) : z; z = s.z; }
   I.scale.setScalar(z);
   const cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2;
@@ -411,7 +428,7 @@ const lerp = (a, b, t) => a + (b - a) * t, look = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener("pointermove", e => { if (e.pointerType !== "touch") { look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
 function measure(r) {
-  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine]) n.hidden = !S; if (!S) { $("#ghost").hidden = $("#coin").hidden = true; goldCut.constant = 1e3; return; }
+  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine]) n.hidden = !S; if (!S) { $("#ghost").hidden = true; goldCut.constant = 1e3; return; }
   const U = I.userData, z = I.scale.x, px = z / k, cx = I.position.x / k + vw / 2, half = U.w * px / 2, x = (state.split / 100 - .5) * U.w * 1.12, show = state.split > 1 && state.split < 99;
   I.updateMatrixWorld(true); const cut = state.split >= 99 ? 1e3 : state.split <= 1 ? -1e3 : x;
   goldCut.set(new THREE.Vector3(-1, 0, 0), cut).applyMatrix4(U.body.matrixWorld); const gap = show ? state.size.w * .3 : 0; if (U.half) U.half.position.x = gap;
@@ -421,9 +438,8 @@ function measure(r) {
   const s = state.size, y0 = -I.userData.mid * px, midY = vh / 2 - I.position.y / k - y0, bw = s.w * px, bh = s.h * px, R = $("#stage").getBoundingClientRect();
   const low = midY + -S.bottom * px + 16; 
   wLine.style.cssText = `left:${cx - bw / 2 - R.left}px;top:${low - R.top}px;width:${bw}px`; wLine.firstChild.textContent = s.w + " mm";
-  const real = state.zoom === "real" && main.b > .97, big = shape(state.design.style, sizes[sizes.length - 1]).spec, gh = $("#ghost"), co = $("#coin"), bottom = midY - S.bottom * px - R.top;
+  const real = state.zoom === "real" && main.b > .97, big = shape(state.design.style, sizes[sizes.length - 1]).spec, gh = $("#ghost"), bottom = midY - S.bottom * px - R.top;
   gh.hidden = !real || state.size.id === "100g"; if (!gh.hidden) { gh.style.cssText = `left:${cx - big.W * px / 2 - R.left}px;top:${bottom - big.H * px}px;width:${big.W * px}px;height:${big.H * px}px;border-radius:${(big.r + big.b) * px}px`; gh.firstChild.textContent = "100 g frame, for comparison"; }
-  const cw = 24 * px, cl = cx - big.W * px / 2 - cw - 14 - R.left; co.hidden = !real || cl < -4; if (!co.hidden) co.style.cssText = `left:${cl}px;top:${bottom - cw}px;width:${cw}px;height:${cw}px`;
   wLine.hidden = show; hLine.style.cssText = `left:${cx + half + gap * px + 18 - R.left}px;top:${midY - bh / 2 - R.top}px;height:${bh}px`; hLine.firstChild.textContent = s.h + " mm";
 }
 
@@ -433,9 +449,9 @@ function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!calm.matches) clock += dt;
   look.x = lerp(look.x, calm.matches ? 0 : look.tx, .06); look.y = lerp(look.y, calm.matches ? 0 : look.ty, .06);
   if (state.hold !== state.goal) {   // the bar going in or coming out, seen from the back
-    const d = state.goal - state.hold, turn = Math.PI - .6; state.split = 100; $("#split").value = 100;
-    if (Math.abs(state.spinY - turn) > .12 && !calm.matches) { state.spinY = lerp(state.spinY < -.9 ? state.spinY + 2 * Math.PI : state.spinY, turn, .09); state.spinX = lerp(state.spinX, .3, .09); }
-    else { state.hold = calm.matches ? state.goal : Math.abs(d) < dt * .34 ? state.goal : state.hold + Math.sign(d) * dt * .34; if (calm.matches) { state.spinY = turn; state.spinX = .3; } state.rest = .9; }
+    const d = state.goal - state.hold, slide = state.lock === "slide", turn = slide ? -.5 : Math.PI - .6; state.split = 100; $("#split").value = 100;
+    if (Math.abs(state.spinY - turn) > .12 && !calm.matches) { state.spinY = lerp(state.spinY < -.9 && !slide ? state.spinY + 2 * Math.PI : state.spinY, turn, .09); state.spinX = lerp(state.spinX, slide ? .12 : .3, .09); }
+    else { state.hold = calm.matches ? state.goal : Math.abs(d) < dt * (slide ? .2 : .34) ? state.goal : state.hold + Math.sign(d) * dt * (slide ? .2 : .34); if (calm.matches) { state.spinY = turn; state.spinX = .3; } state.rest = .9; }
     if (main.item) hold(main.item, state.hold); say();
   } else if (state.rest > 0) state.rest -= dt;
   else if (state.back && !state.drag && !calm.matches) { state.spinY = lerp(state.spinY, -.4, .05); state.spinX = lerp(state.spinX, .06, .05); if (Math.abs(state.spinY + .4) < .03) state.back = false; }
@@ -461,9 +477,11 @@ if (renderer) {
   S.addEventListener("keydown", e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[e.key]; if (m) { e.preventDefault(); state.spinY += m[0]; state.spinX += m[1]; } });
   requestAnimationFrame(tick);
 }
+for (const b of document.querySelectorAll("[data-lock]")) b.onclick = () => { state.lock = b.dataset.lock; state.hold = state.goal = 0; $("#fit").textContent = "Put the bar in"; refresh(); drop(stages.find(s => s.bench)); say(); };
 for (const b of document.querySelectorAll("[data-zoom]")) b.onclick = () => { state.zoom = b.dataset.zoom; for (const c of document.querySelectorAll("[data-zoom]")) c.setAttribute("aria-pressed", c === b); };
 const fit = $("#fit"), note = $("#note");
-function say() { const k = state.hold, t = k === state.goal ? (k ? "Held: the front lip stops it and four tabs close over its back." : "") : k < .6 ? "The bar drops into the step from the back." : "The four tabs fold over its back."; if (note.textContent !== t) note.textContent = t; }
+function say() { const k = state.hold, W = { tabs: ["Held: the front lip stops it and four tabs close over its back.", "The bar drops into the step from the back.", "The four tabs fold over its back."], prongs: ["Held: the front lip stops it and four prongs grip its corners.", "The bar drops into the step from the back.", "The four prongs bend over its corners."] }[state.lock];
+  const t = state.lock === "slide" ? (k === state.goal ? (k ? "Held: the slot grips its edges and the screwed top closes it in." : "") : k < .24 ? "The screw comes out and the top lifts off." : k < .66 ? "The bar slides down the slot." : k < .88 ? "The top goes back on." : "The screw goes in from the back.") : k === state.goal ? (k ? W[0] : "") : k < .6 ? W[1] : W[2]; if (note.textContent !== t) note.textContent = t; }
 fit.addEventListener("click", () => { state.goal = state.goal ? 0 : 1; state.back = true; fit.textContent = state.goal ? "Take the bar out" : "Put the bar in"; });
 $("#split").addEventListener("input", e => { state.split = +e.target.value; });
 state.split = +$("#split").value;

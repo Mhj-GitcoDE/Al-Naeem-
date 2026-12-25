@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and seven frames circling a diamond logo, and an engineering study with stress and heat simulations; a product showcase or design portfolio.">
 <meta name="description" content="22K gold frames for PAMP Fortuna bars by Al Naeem Jewellery L.L.C, Dubai. Turn each design in 3D and see it for every bar size.">
 <link rel="icon" href="assets/logo.svg">
-<link rel="stylesheet" href="css/style.css?v=261225214643">
+<link rel="stylesheet" href="css/style.css?v=261225220311">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="locked">
@@ -25,10 +25,10 @@
 
 <main>
 <section id="top">
-  <div id="orbit" role="img" aria-label="Seven gold frames circling the Al Naeem Jewellery diamond logo"></div>
+  <div id="orbit" role="img" aria-label="Nine gold frames, one for each bar size from 1 g to 100 g, circling the Al Naeem Jewellery diamond logo"></div>
   <div class="up open">
-    <h1>Gold frames, engineered in Dubai</h1>
-    <p>Seven 22K designs for PAMP Fortuna bars, from 1 g to 100 g.</p>
+    <h1>Too beautiful for the safe.</h1>
+    <p>22K pendant frames for PAMP Fortuna bars. Seven designs, nine sizes, 1 g to 100 g.</p>
     <a class="go" href="#showroom">Open the showroom</a> <a class="key" href="#making">Read the full study</a>
   </div>
 </section>
@@ -41,6 +41,8 @@
     <span class="lab" id="l1">Design</span>
     <div class="set" id="styles" role="group" aria-labelledby="l1"></div>
     <div id="sizeBlock">
+      <div id="lockBlock"><span class="lab" id="l3" style="margin-top:0">How it holds the bar</span>
+      <div class="set" role="group" aria-labelledby="l3"><button type="button" class="chip" data-lock="tabs">Fold-over tabs</button><button type="button" class="chip" data-lock="slide">Slide-in top</button><button type="button" class="chip" data-lock="prongs">Corner prongs</button></div></div>
       <span class="lab" id="l2" style="margin-top:0">Bar size</span>
       <div class="set" id="sizes" role="group" aria-labelledby="l2"></div>
       <div class="set" role="group" aria-label="View" style="margin-top:-6px"><button type="button" class="chip" data-zoom="real" aria-pressed="true">Compare sizes</button><button type="button" class="chip" data-zoom="near" aria-pressed="false">Close up</button></div>
@@ -50,13 +52,13 @@
     </div>
   </div>
   <div id="stage" class="up" tabindex="0" role="application" aria-label="3D view of the design. Drag, or use the arrow keys, to turn it.">
-    <div id="ghost" class="scale" hidden><span></span></div><div id="coin" class="scale" hidden><span>1 dirham<br>24 mm</span></div><div id="dimW" class="dimline"><span></span></div><div id="dimH" class="dimline"><span></span></div>
+    <div id="ghost" class="scale" hidden><span></span></div><div id="dimW" class="dimline"><span></span></div><div id="dimH" class="dimline"><span></span></div>
   </div>
 </section>
 
 <section id="held">
   <h2 class="up">How the bar is held</h2>
-  <p class="up" style="margin-top:14px;color:var(--soft)">Seen from the back. The bar can come out again: open the tabs gently and it slides free.</p>
+  <p class="up" style="margin-top:14px;color:var(--soft)">The folding tabs, seen from the back. The slide-in top and corner prongs are below, and you can try all three on any frame in the <a href="#showroom">showroom</a>.</p>
   <ol class="steps three">
     <li><div data-hold="0"></div><div class="up"><strong>1. A step for the bar</strong><p>The back of the opening is cut to the bar's size. The front is slightly smaller, so a lip stops the bar falling through.</p></div></li>
     <li><div data-hold="0.36"></div><div class="up"><strong>2. The bar goes in</strong><p>It drops in from behind and rests against the lip, with its front face in full view.</p></div></li>
@@ -130,7 +132,7 @@
       <div class="mix"><span id="lo">Bottom</span><input id="benchRange" type="range" min="0" max="100" value="50"><span id="hi">Top</span></div>
       <p id="benchNote"></p>
       <figure id="lens"><svg aria-label="Enlarged cross-section of the frame's edge" role="img" preserveAspectRatio="xMidYMid meet"><defs><pattern id="saw" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".5" height=".5" fill="#f2c14a"/><path d="M0 0V.5" stroke="#8a5a12" stroke-width=".13"/></pattern></defs><path class="barcut"/><path class="metal"/><path class="tabcut"/></svg>
-      <figcaption>The sawn edge, enlarged. Striped: the 22K frame, front at the top. Pale: the gold bar in its step. Solid: a tab folded under it.</figcaption></figure>
+      <figcaption>The sawn edge, enlarged. Striped: the 22K frame, front at the top. Pale: the gold bar in its step. Solid, where there is one: a tab folded under it.</figcaption></figure>
     </div>
     <div id="benchStage" class="up" tabindex="0" role="application" aria-label="3D cut-through of the frame. Drag, or use the arrow keys, to turn it."><svg id="wires" aria-hidden="true"><path/></svg><div id="tags"></div></div>
   </div>
@@ -259,7 +261,7 @@
   <p>The frames are designed by Al Naeem Jewellery. PAMP and Lady Fortuna are trademarks of PAMP. The bar shown inside them is a display model, not a PAMP bar.</p>
   <button type="button" class="key" id="lockNow" style="margin-top:16px">Lock this site</button></div>
 </footer>
-<script type="module" src="js/lock.js?v=261225214643"></script>
-<script type="module" src="js/main.js?v=261225214643"></script>
+<script type="module" src="js/lock.js?v=261225220311"></script>
+<script type="module" src="js/main.js?v=261225220311"></script>
 </body>
 </html>
