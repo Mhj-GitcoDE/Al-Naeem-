@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225212143";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225212143";
-import { LOGO } from "./logo.js?v=261225212143";
-import { specs } from "./specs.js?v=261225212143";
-import { tests } from "./tests.js?v=261225212143";
-import { cad } from "./cad.js?v=261225212143";
-import { unlockFile } from "./lock.js?v=261225212143";
-import { results, mesh, YIELD } from "./results.js?v=261225212143";
+import { collections, sizes } from "./designs.js?v=261225212246";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225212246";
+import { LOGO } from "./logo.js?v=261225212246";
+import { specs } from "./specs.js?v=261225212246";
+import { tests } from "./tests.js?v=261225212246";
+import { cad } from "./cad.js?v=261225212246";
+import { unlockFile } from "./lock.js?v=261225212246";
+import { results, mesh, YIELD } from "./results.js?v=261225212246";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -49,7 +49,7 @@ for (const s of sizes) {
 const rowDesign = () => state.design.style ? state.design : frames[0];
 
 const main = stage($("#stage"), () => make(state.design, state.size, "split"), { main: true, fit: .84 });
-stage($("#logo"), makeLogo, { logo: true, fit: .92 });
+stage($("#orbit"), makeOrbit, { orbit: true });
 stage($("#labStage"), () => makeLab(), { lab: true, fit: .74 });
 document.querySelectorAll("[data-hold]").forEach(n => stage(n, () => make(state.design.style ? state.design : frames[0], sizes[3], { hold: +n.dataset.hold }), { fit: .92, back: true }));
 document.querySelectorAll("[data-step]").forEach(n => stage(n, () => make(frames[frames.length - 1], sizes[3], n.dataset.step === "held" ? { hold: 1 } : n.dataset.step), { fit: .9 }));
@@ -210,6 +210,30 @@ function makeLogo() {
   spin.add(new THREE.Mesh(g, M.logo)); root.userData = { h: 66, w: 98 }; return root;
 }
 
+/* ---------- the opening: seven frames circling the logo, in drifting gold dust ---------- */
+let opened = 0;
+function makeOrbit() {
+  const root = new THREE.Group(), all = new THREE.Group(); root.add(all); const logo = makeLogo(); all.add(logo);
+  const plate = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[-23.5, 34], [23.5, 34], [49, 14.8], [49, 10.5], [0, -34], [-49, 10.5], [-49, 14.8]].map(q => new THREE.Vector2(...q)))), new THREE.MeshBasicMaterial({ color: 0x0c1c55, side: THREE.DoubleSide })); plate.position.z = -1.4; logo.children[0].add(plate);
+  const ring = frames.map(d => { const g = make(d, sizes[3], { hold: 1 }); all.add(g); return g; });
+  const n = 420, p = new Float32Array(n * 3), seed = []; for (let i = 0; i < n; i++) { seed.push([(Math.random() - .5) * 30, Math.random() * 14, (Math.random() - .7) * 18, .15 + Math.random() * .5, Math.random() * 6]); }
+  const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d"), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "#fff"); gr.addColorStop(.25, "rgba(255,220,130,.9)"); gr.addColorStop(1, "rgba(255,190,60,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const dust = new THREE.Points(g, new THREE.PointsMaterial({ size: .11, map: new THREE.CanvasTexture(c), color: 0xffcf66, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; all.add(dust);
+  // light rays like a cut stone, behind everything
+  const v = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r0 = 3.1 + (i % 2) * .5, r1 = i % 4 ? 7 : 12; v.push(Math.cos(a) * r0 * 1.35, Math.sin(a) * r0, -3, Math.cos(a) * r1 * 1.35, Math.sin(a) * r1, -5); }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); const rays = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xffc83d, transparent: true, opacity: .22 })); all.add(rays);
+  root.userData = { h: 1, w: 1, logo, ring, dust, seed, rays }; return root;
+}
+function placeOrbit(r, I, t) {
+  const U = I.userData, W = r.width * k, H = r.height * k, wide = vw > 860; if (!document.body.classList.contains("locked")) opened = Math.min(1, opened + (calm.matches ? 1 : .0075));
+  const e = 1 - Math.pow(1 - opened, 3), R = Math.min(W * (wide ? .37 : .42), 7.4) * e, ls = Math.min(W * (wide ? .29 : .56), H * .5) / 98 * (1.5 - .5 * e);
+  U.logo.scale.setScalar(ls); U.logo.position.set(0, H * .07, 0); U.logo.children[0].rotation.set(look.y * .16, Math.sin(t * .5) * .16 + look.x * .18, 0);
+  const n = U.ring.length, tilt = (wide ? .41 : 1.12) + look.y * .06, fs = Math.min(H * (wide ? .28 : .31), W * .27) / 40;
+  U.ring.forEach((g, i) => { const a = i / n * Math.PI * 2 + t * .16 + look.x * .25 + (1 - e) * 4, x = Math.cos(a) * R, z = Math.sin(a) * R * .72; g.position.set(x, H * (wide ? .075 : .06) - z * tilt + Math.sin(t * .8 + i) * .06, z); g.scale.setScalar(fs * (.35 + .65 * e)); g.children[0].rotation.set(.06, -.5 * Math.cos(a) + Math.sin(t * .7 + i * 2) * .22 + (1 - e) * 6, 0); });
+  const p = U.dust.geometry.attributes.position; U.seed.forEach((s, i) => p.setXYZ(i, s[0] + Math.sin(t * .3 + s[4]) * .5, (s[1] + t * s[3]) % 14 - 7, s[2])); p.needsUpdate = true;
+  U.rays.rotation.z = t * .02; U.rays.material.opacity = .22 * e;
+}
+
 /* ---------- the simulation lab ---------- */
 const TESTS = { tug: ["Pull", "The bottom of the frame is held and the ring is pulled up with 20 N, like a chain that catches on something."], bend: ["Bend", "The frame rests on its two ends, face up, and both long sides are pressed down with 10 N in all."], squeeze: ["Squeeze", "One long side is held and the other is pushed in with 20 N, like a hard grip on an empty frame."], shake: ["Vibrate", "The frame floats free and rings at its first natural note. The colours show which parts move most."], heat: ["Torch", "The ring is held at 650 °C, as when a jeweller solders it. The picture shows the heat after two seconds."] };
 const lab = { test: "tug", design: "pillow", x: .12, y: -.6, drag: false }, BANDS = ["#1a2bd8", "#1f7fe8", "#25c3e6", "#2fd99a", "#6fdc3c", "#c9e02c", "#f7c51f", "#f5801b", "#e0241c"];
@@ -355,7 +379,7 @@ function size() { vw = innerWidth; vh = canvas.clientHeight || innerHeight; rend
 const wLine = $("#dimW"), hLine = $("#dimH"), v3 = new THREE.Vector3();
 function place(s, r, t) {
   const I = s.item, U = I.userData; let z;
-  if (s.scale) z = Math.min(r.height / shape(rowDesign().style, sizes[sizes.length - 1]).spec.top / 1.62, r.width / (U.w * 1.06)) , z *= k;
+  if (s.orbit) z = 1; else if (s.scale) z = Math.min(r.height / shape(rowDesign().style, sizes[sizes.length - 1]).spec.top / 1.62, r.width / (U.w * 1.06)) , z *= k;
   else z = Math.min(r.height / U.h, r.width / U.w) * (s.main && vw < 860 ? .74 : s.bench && bench.mode === "cut" ? .98 : s.fit || .9) * k;
   I.scale.setScalar(z);
   const cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2;
@@ -363,7 +387,7 @@ function place(s, r, t) {
   if (s.scale) I.position.y = -(r.bottom - vh / 2) * k + U.h * z / 2;
   const spin = I.children[0], off = cy / vh;
   if (s.main) { spin.rotation.set(state.spinX, state.spinY, 0); }
-  else if (s.logo) { spin.rotation.set(off * .7 + look.y * .22, Math.sin(t * .5) * .3 + look.x * .2, 0); }
+  else if (s.orbit) placeOrbit(r, I, t);
   else if (s.lab) placeLab(I, t);
   else if (s.bench) placeBench(r, I);
   else if (s.back) spin.rotation.set(.34 + off * .3, Math.PI - .55 + Math.sin(t * .5) * .1 + look.x * .1, 0);
