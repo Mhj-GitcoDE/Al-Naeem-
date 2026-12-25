@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and seven frames circling a diamond logo, and an engineering study with stress and heat simulations; a product showcase or design portfolio.">
 <meta name="description" content="22K gold frames for PAMP Fortuna bars by Al Naeem Jewellery L.L.C, Dubai. Turn each design in 3D and see it for every bar size.">
 <link rel="icon" href="assets/logo.svg">
-<link rel="stylesheet" href="css/style.css?v=261225224750">
+<link rel="stylesheet" href="css/style.css?v=261225230041">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="locked">
@@ -161,7 +161,7 @@
 
 <section id="cad">
   <h2 class="up">CAD files</h2>
-  <p class="up lead" id="cadNote">Each download has the frame and its bail as STEP and STL files. The other designs will appear here as each one passes its checks. Before casting in gold, print one and try your own bar in it, and ask your caster how much the gold shrinks. The files have no shrinkage added.</p>
+  <p class="up lead" id="cadNote">Each download has the frame and its bail as STEP and STL files. Rope, Coin edge, Greek key and Pillow close with back tabs. Plain and Diamond-cut have the slide-in top and its lock screw; file the thin tips of their side walls smooth. Stone halo takes the bar from the front, and four prongs hold its corners. Before casting in gold, print one and try your own bar in it, and ask your caster how much the gold shrinks. The files have no shrinkage added.</p>
   <div class="up" id="cadList"></div>
 </section>
 
@@ -169,7 +169,7 @@
   <a class="key up" href="#top">Back to the designs</a>
   <h2 class="up" style="margin-top:34px">From idea to gold: the full study</h2>
   <div class="up abstract"><h3>Abstract</h3>
-    <p>A pendant frame must carry a pure gold bar without glue, survive daily wear, and use as little 22K gold as it can. This study takes seven frame designs for a 10 g bar from a written brief to a CAD solid. It then loads each one in a finite element model: a pull on the ring, bending, a side squeeze, vibration, and a jeweller's torch. Pillow and Greek key are the strongest. Rope and Coin edge hold a bar with a wide margin, but their rings are the first to bend under a hard pull. Wax printing, casting and wear tests come next.</p></div>
+    <p>A pendant frame must carry a pure gold bar without glue, survive daily wear, and use as little 22K gold as it can. This study takes seven frame designs for a 10 g bar from a written brief to a CAD solid. It then loads each one in a finite element model: a pull on the ring, bending, a side squeeze, vibration, and a jeweller's torch. In the first round, three of the seven, Rope, Coin edge and Diamond-cut, would have bent for good before the 2 kg target. Rings and sides were made thicker and every frame was tested again. All seven now meet the target, and all nine sizes were drawn and checked. Wax printing, casting and wear tests come next.</p></div>
 
   <div class="chap"><div class="up"><h3>1. The idea and the brief</h3>
     <p>The work starts with what the frame must do, written so that each line can be checked.</p>
@@ -184,7 +184,7 @@
   <div class="chap flip"><div class="up"><h3>2. Design in CAD</h3>
     <p>The frame is built the way it will be used, from the bar outwards.</p>
     <ol class="cadsteps"><li><strong>Bar.</strong> A block of 15.8 × 26.5 × 1.25 mm sets every other size.</li><li><strong>Section.</strong> The shape of the rim is drawn once, as if the frame had been sawn through.</li><li><strong>Sweep.</strong> That shape is carried round the bar to make the border.</li><li><strong>Pocket.</strong> A step is cut from the back, leaving the lip at the front.</li><li><strong>Hold.</strong> Tabs, ring and bail are added and joined into one solid.</li></ol>
-    <p>All seven 10 g files were reopened from STEP and each is one closed solid.</p></div>
+    <p>All 63 files, seven designs in nine sizes, were reopened from STEP. Each frame is one closed solid.</p></div>
     <figure class="see"><svg id="secs" viewBox="0 0 700 330" role="img" aria-label="The sawn section of all seven rims, to one scale"></svg><figcaption>Figure 2. The rim section of each design at one scale. Front of the pendant at the top, bar on the left. Drawn from the website models, which differ slightly from the CAD.</figcaption></figure></div>
 
   <h3 class="up big">3. Simulation lab</h3>
@@ -218,7 +218,7 @@
   <div class="two up">
     <div><h3>6. Can the numbers be trusted?</h3>
       <p>First, the solver was given a plain beam with a known answer. It came within 1.6% of the textbook figure.</p>
-      <p>Then Pillow was solved four times with finer and finer meshes. Bending and squeeze settle within a few percent. The peak at the ring still moves by about 9% either way, so treat that figure as a guide.</p></div>
+      <p>Then Pillow was solved four times with finer and finer meshes. Bending and squeeze settle within a few percent. The peak at the ring moves more, by about 5% either way over the three finer meshes, so treat that figure as a guide.</p></div>
     <figure class="see"><svg id="conv" viewBox="0 0 540 314" role="img" aria-label="Highest stress against mesh size"></svg><figcaption>Figure 3. Highest stress in Pillow as the mesh gets finer.</figcaption></figure>
   </div>
 
@@ -228,12 +228,12 @@
 
   <div class="two up">
     <div><h3>8. What we learned</h3><ul class="find">
-      <li><strong>The ring is the weak point.</strong> In every frame with a fixed ring, the highest stress in the pull test sits where the ring meets the frame. Hanging a bar uses only a small part of its strength.</li>
-      <li><strong>Rope and Coin edge need a thicker ring.</strong> They start to bend at about 1 kg of pull, half the 2 kg target.</li>
-      <li><strong>Thin sides squeeze in.</strong> Rope, Coin edge and Diamond-cut bend for good before 20 N of side pressure. A bar inside would support them, but it was left out here.</li>
-      <li><strong>Never solder with the bar in.</strong> With the ring at 650 °C, the bottom of a frame passes 240 °C within ten seconds. Fit bars and stones after all torch work.</li></ul></div>
+      <li><strong>The ring is the weak point.</strong> In every frame, the highest stress in the pull test sits at the ring. Hanging a bar uses only a small part of its strength.</li>
+      <li><strong>Thicker rings fixed Rope and Coin edge.</strong> They first bent at about 1 kg of pull. They now hold about 4 kg. The cost is gold: each 10 g frame is about 4 g heavier than before.</li>
+      <li><strong>Diamond-cut has the least to spare.</strong> A squeeze of about 21 N on the sides starts to bend it, just past the 20 N target. The peak sits at one sharp facet corner. A bar inside would support the sides, but it was left out here.</li>
+      <li><strong>Never solder with the bar in.</strong> With the ring at 650 °C, the bottom of every frame passes 250 °C within ten seconds. Fit bars and stones after all torch work.</li></ul></div>
     <div><h3>9. Limits of this study</h3><ul class="find">
-      <li>It covers the 10 g size only, with the frame empty.</li><li>The gold is treated as elastic. Folding the tabs bends it past that on purpose, so that needs a real bend test.</li><li>Stress right beside the points where a frame is held is left out, because a perfectly rigid hold exaggerates it.</li><li>Casting pores, solder joints, wear and sudden knocks are not included.</li><li>Plain and Diamond-cut have a separate top piece, so their pull test is still to do.</li></ul></div>
+      <li>This page shows the 10 g size, with the frame empty. The pull and squeeze were also run on the other eight sizes, and all stayed below the bending point.</li><li>The gold is treated as elastic. Folding the tabs bends it past that on purpose, so that needs a real bend test.</li><li>Stress right beside the points where a frame is held is left out, because a perfectly rigid hold exaggerates it.</li><li>Casting pores, solder joints, wear and sudden knocks are not included.</li><li>Plain and Diamond-cut have a separate top piece. It and the frame were pulled one at a time, so the screw thread itself is not tested.</li></ul></div>
   </div>
 
   <h3 class="up big">10. From file to finished pendant</h3>
@@ -261,7 +261,7 @@
   <p>The frames are designed by Al Naeem Jewellery. PAMP and Lady Fortuna are trademarks of PAMP. The bar shown inside them is a display model, not a PAMP bar.</p>
   <button type="button" class="key" id="lockNow" style="margin-top:16px">Lock this site</button></div>
 </footer>
-<script type="module" src="js/lock.js?v=261225224750"></script>
-<script type="module" src="js/main.js?v=261225224750"></script>
+<script type="module" src="js/lock.js?v=261225230041"></script>
+<script type="module" src="js/main.js?v=261225230041"></script>
 </body>
 </html>

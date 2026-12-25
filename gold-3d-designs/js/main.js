@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225224750";
-import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225224750";
-import { LOGO } from "./logo.js?v=261225224750";
-import { specs } from "./specs.js?v=261225224750";
-import { tests } from "./tests.js?v=261225224750";
-import { cad } from "./cad.js?v=261225224750";
-import { unlockFile } from "./lock.js?v=261225224750";
-import { results, mesh, YIELD } from "./results.js?v=261225224750";
+import { collections, sizes } from "./designs.js?v=261225230041";
+import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225230041";
+import { LOGO } from "./logo.js?v=261225230041";
+import { specs } from "./specs.js?v=261225230041";
+import { tests } from "./tests.js?v=261225230041";
+import { cad } from "./cad.js?v=261225230041";
+import { unlockFile } from "./lock.js?v=261225230041";
+import { results, mesh, YIELD } from "./results.js?v=261225230041";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -336,8 +336,8 @@ addEventListener("hashchange", view); view();
 
 /* figures and tables of the study */
 { const t = $("#resT"), h = t.createTHead().insertRow(), kg = n => n.toFixed(0) + " N"; for (const x of ["Design", "22K weight", "Outer size", "Pull", "Bend", "Squeeze", "First note", "Finding"]) { const c = el("th", null, x); c.scope = "col"; h.append(c); }
-  const b = t.createTBody(); for (const d of frames) { const R = results[d.id]; if (!R) continue; const lim = q => R[q] ? R[q][0] * YIELD / R[q][1] : null, p = lim("tug"), s = lim("squeeze"), row = b.insertRow(), c = el("th", null, d.name); c.scope = "row"; row.append(c);
-    const find = p != null && p < 20 ? "Thicken the ring" + (s < 20 ? " and sides" : "") : s < 20 ? "Thicken the sides" : p == null ? "Pull test to do" : "Meets the targets, just"; for (const v of [R.grams.toFixed(1) + " g", R.size.map(x => x.toFixed(1)).join(" × ") + " mm", p == null ? "Not tested" : kg(p), kg(lim("bend")), kg(s), R.modes[0] + " Hz", find]) row.append(el("td", v === "Meets the targets, just" ? "ok" : /Thicken/.test(v) ? "bad" : null, v)); } }
+  const b = t.createTBody(); for (const d of frames) { const R = results[d.id]; if (!R) continue; const lim = q => R[q] ? R[q][0] * YIELD / R[q][1] : null, p = lim("tug") ?? lim("top"), s = lim("squeeze"), row = b.insertRow(), c = el("th", null, d.name); c.scope = "row"; row.append(c);
+    const find = p != null && p < 20 ? "Thicken the ring" + (s < 20 ? " and sides" : "") : s < 20 ? "Thicken the sides" : p == null ? "Pull test to do" : Math.min(p, s) < 25 ? "Meets the targets, just" : "Meets the targets"; for (const v of [R.grams.toFixed(1) + " g", R.size.map(x => x.toFixed(1)).join(" × ") + " mm", p == null ? "Not tested" : kg(p), kg(lim("bend")), kg(s), R.modes[0] + " Hz", find]) row.append(el("td", /^Meets/.test(v) ? "ok" : /Thicken/.test(v) ? "bad" : null, v)); } }
 { const W = 700, n = frames.length, scale = 17; let o = ""; frames.forEach((d, i) => { const f = shape(d.style, sizes[3], "tabs"), S = f.spec, cx = (i % 4 + .5) * W / 4 + (i > 3 ? W / 8 : 0), cy = i > 3 ? 235 : 75, x0 = S.hw - 1.6, sh = S.b / 2 - .8; const P = p => p.map((q, j) => (j ? "L" : "M") + (cx + (q[0] - S.hw - sh) * scale).toFixed(1) + " " + (cy - q[1] * scale).toFixed(1)).join("") + "Z", z0 = S.seat - .625, z1 = S.seat + .625, e = 7.9; o += `<path d="${P([[x0, z0], [e, z0], [e, z1], [x0, z1]])}" fill="#fff0b8" stroke="#2c1a02"/>` + f.section(0).filter(p => p[0][0] > 0).map(p => `<path d="${P(p)}" fill="#f2c14a" stroke="#2c1a02"/>`).join("") + `<text x="${cx}" y="${cy + 68}">${d.name}</text>`; }); $("#secs").innerHTML = o; }
 { const X = i => 60 + (mesh[i][0] - 30000) / 90000 * 390, Y = v => 262 - v / 100 * 232, names = ["Pull", "Squeeze", "Bend"], ix = [1, 3, 2], col = ["#f7c51f", "#7fd0ff", "#ffffff"]; let o = ""; for (const v of [0, 25, 50, 75, 100]) o += `<path d="M60 ${Y(v)}H450" stroke="rgba(195,203,232,.2)"/><text x="50" y="${Y(v) + 5}" style="text-anchor:end">${v}</text>`; o += `<path d="M60 ${Y(90)}H450" stroke="#ff8f6b" stroke-dasharray="6 5"/><text x="66" y="${Y(90) - 7}" style="text-anchor:start;fill:#ffb199">Yield, 90 MPa</text>`; ix.forEach((k, j) => { o += `<path d="${mesh.map((m, i) => (i ? "L" : "M") + X(i) + " " + Y(m[k])).join("")}" fill="none" stroke="${col[j]}" stroke-width="2.5"/>` + mesh.map((m, i) => `<circle cx="${X(i)}" cy="${Y(m[k])}" r="4.5" fill="${col[j]}"/>`).join("") + `<text x="${X(3) + 10}" y="${Y(mesh[3][k]) + 5}" style="text-anchor:start;fill:${col[j]}">${names[j]}</text>`; }); mesh.forEach((m, i) => { if (i !== 2) o += `<text x="${X(i)}" y="284" text-anchor="middle">${Math.round(m[0] / 1000)}k</text>`; }); o += `<text x="255" y="306" text-anchor="middle">Unknowns solved</text>`; $("#conv").innerHTML = o; }
 
