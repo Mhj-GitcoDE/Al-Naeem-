@@ -1,19 +1,19 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225212801";
-import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225212801";
-import { LOGO } from "./logo.js?v=261225212801";
-import { specs } from "./specs.js?v=261225212801";
-import { tests } from "./tests.js?v=261225212801";
-import { cad } from "./cad.js?v=261225212801";
-import { unlockFile } from "./lock.js?v=261225212801";
-import { results, mesh, YIELD } from "./results.js?v=261225212801";
+import { collections, sizes } from "./designs.js?v=261225214643";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225214643";
+import { LOGO } from "./logo.js?v=261225214643";
+import { specs } from "./specs.js?v=261225214643";
+import { tests } from "./tests.js?v=261225214643";
+import { cad } from "./cad.js?v=261225214643";
+import { unlockFile } from "./lock.js?v=261225214643";
+import { results, mesh, YIELD } from "./results.js?v=261225214643";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 const all = collections.flatMap(c => c.designs.map(d => ({ ...d, collection: c })));
 const frames = all.filter(d => d.style);
-const state = { design: all[0], size: sizes[3], split: 55, spinX: .1, spinY: -.45, drag: false, hold: 0, goal: 0 };
+const state = { design: all[0], size: sizes[3], split: 55, spinX: .1, spinY: -.45, drag: false, hold: 0, goal: 0, zoom: "real" };
 
 /* ---------- page content from designs.js ---------- */
 const stages = [];
@@ -388,9 +388,16 @@ function place(s, r, t) {
   const I = s.item, U = I.userData; let z;
   if (s.orbit) z = 1; else if (s.scale) z = Math.min(r.height / shape(rowDesign().style, sizes[sizes.length - 1]).spec.top / 1.62, r.width / (U.w * 1.06)) , z *= k;
   else z = Math.min(r.height / U.h, r.width / U.w) * (s.main && vw < 860 ? .74 : s.bench && bench.mode === "cut" ? .98 : s.fit || .9) * k;
+  let base = null;
+  if (s.main && state.zoom === "real" && U.S) { // one scale for every size, standing on the same line
+    const big = shape(state.design.style, sizes[sizes.length - 1]).spec, z1 = Math.min((r.height - 76) / (big.top - big.bottom), r.width / (big.W * 1.42)) * k; z = z1; base = r.bottom - 56;
+  }
+  if (s.main) { s.z = s.z && !calm.matches && Math.abs(s.z / z - 1) > .002 ? lerp(s.z, z, .12) : z; z = s.z; }
   I.scale.setScalar(z);
   const cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2;
   I.position.set((cx - (s.main && r.width < 620 ? 28 : 0)) * k, -cy * k, 0);
+  s.b = s.b == null || calm.matches ? +(base != null) : lerp(s.b, +(base != null), .12);
+  if (s.main && s.b > .001) I.position.y = lerp(I.position.y, -((base ?? r.bottom - 56) - vh / 2) * k + U.h * z / 2, s.b), I.position.x += s.b * (r.width > 620 ? r.width * .07 : 0) * k;
   if (s.scale) I.position.y = -(r.bottom - vh / 2) * k + U.h * z / 2;
   const spin = I.children[0], off = cy / vh;
   if (s.main) { spin.rotation.set(state.spinX, state.spinY, 0); }
@@ -404,16 +411,19 @@ const lerp = (a, b, t) => a + (b - a) * t, look = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener("pointermove", e => { if (e.pointerType !== "touch") { look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
 function measure(r) {
-  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine]) n.hidden = !S; if (!S) { goldCut.constant = 1e3; return; }
+  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine]) n.hidden = !S; if (!S) { $("#ghost").hidden = $("#coin").hidden = true; goldCut.constant = 1e3; return; }
   const U = I.userData, z = I.scale.x, px = z / k, cx = I.position.x / k + vw / 2, half = U.w * px / 2, x = (state.split / 100 - .5) * U.w * 1.12, show = state.split > 1 && state.split < 99;
   I.updateMatrixWorld(true); const cut = state.split >= 99 ? 1e3 : state.split <= 1 ? -1e3 : x;
   goldCut.set(new THREE.Vector3(-1, 0, 0), cut).applyMatrix4(U.body.matrixWorld); const gap = show ? state.size.w * .3 : 0; if (U.half) U.half.position.x = gap;
   lineCut.set(new THREE.Vector3(1, 0, 0), -cut - gap).applyMatrix4(U.body.matrixWorld);
   if (U.sheet) { U.sheet.position.x = x; U.sheet.visible = show; }
   // the bar's own width and height, drawn like a workshop drawing
-  const s = state.size, y0 = -I.userData.mid * px, midY = r.top + r.height / 2 - y0, bw = s.w * px, bh = s.h * px, R = $("#stage").getBoundingClientRect();
+  const s = state.size, y0 = -I.userData.mid * px, midY = vh / 2 - I.position.y / k - y0, bw = s.w * px, bh = s.h * px, R = $("#stage").getBoundingClientRect();
   const low = midY + -S.bottom * px + 16; 
   wLine.style.cssText = `left:${cx - bw / 2 - R.left}px;top:${low - R.top}px;width:${bw}px`; wLine.firstChild.textContent = s.w + " mm";
+  const real = state.zoom === "real" && main.b > .97, big = shape(state.design.style, sizes[sizes.length - 1]).spec, gh = $("#ghost"), co = $("#coin"), bottom = midY - S.bottom * px - R.top;
+  gh.hidden = !real || state.size.id === "100g"; if (!gh.hidden) { gh.style.cssText = `left:${cx - big.W * px / 2 - R.left}px;top:${bottom - big.H * px}px;width:${big.W * px}px;height:${big.H * px}px;border-radius:${(big.r + big.b) * px}px`; gh.firstChild.textContent = "100 g frame, for comparison"; }
+  const cw = 24 * px, cl = cx - big.W * px / 2 - cw - 14 - R.left; co.hidden = !real || cl < -4; if (!co.hidden) co.style.cssText = `left:${cl}px;top:${bottom - cw}px;width:${cw}px;height:${cw}px`;
   wLine.hidden = show; hLine.style.cssText = `left:${cx + half + gap * px + 18 - R.left}px;top:${midY - bh / 2 - R.top}px;height:${bh}px`; hLine.firstChild.textContent = s.h + " mm";
 }
 
@@ -451,6 +461,7 @@ if (renderer) {
   S.addEventListener("keydown", e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[e.key]; if (m) { e.preventDefault(); state.spinY += m[0]; state.spinX += m[1]; } });
   requestAnimationFrame(tick);
 }
+for (const b of document.querySelectorAll("[data-zoom]")) b.onclick = () => { state.zoom = b.dataset.zoom; for (const c of document.querySelectorAll("[data-zoom]")) c.setAttribute("aria-pressed", c === b); };
 const fit = $("#fit"), note = $("#note");
 function say() { const k = state.hold, t = k === state.goal ? (k ? "Held: the front lip stops it and four tabs close over its back." : "") : k < .6 ? "The bar drops into the step from the back." : "The four tabs fold over its back."; if (note.textContent !== t) note.textContent = t; }
 fit.addEventListener("click", () => { state.goal = state.goal ? 0 : 1; state.back = true; fit.textContent = state.goal ? "Take the bar out" : "Put the bar in"; });
