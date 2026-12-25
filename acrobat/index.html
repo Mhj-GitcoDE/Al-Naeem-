@@ -273,6 +273,10 @@ body.app .hd.inst{display:none}
 #instHelp .bx{width:min(460px,92vw);background:#0a1433;border:1px solid var(--edge);border-radius:20px;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #instHelp h3{margin:0 0 10px;color:#fff;font:800 17px Inter}#instHelp ol{margin:0 0 14px 18px;padding:0;color:var(--tx,#dbe4ff);font-size:14px;line-height:1.7;text-align:justify}
 #instHelp b{color:var(--gd2)}#instHelp button{padding:10px 18px;border:0;border-radius:12px;font:800 13px Inter;color:#1b1300;background:linear-gradient(135deg,#fff3c4,#f2c94c);cursor:pointer}
+.enhpv{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.enhpv.hidden{display:none}
+.enhpv>div{background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:14px;padding:10px;text-align:center}.enhpv b{display:block;margin-bottom:6px;color:var(--gd2);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.enhpv canvas{max-width:100%;border-radius:8px;cursor:zoom-in;background:#fff}
+#pvBtn{margin-left:10px}
 /* PIN lock */
 body.locked>header,body.locked>main,body.locked>.floor{visibility:hidden}
 #lock{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:radial-gradient(ellipse at 50% 30%,#12245a,#050b1f 70%)}
@@ -552,27 +556,110 @@ T.organize={t:'Organize pages',ic:'PAGES',c:'c-pdf',g:'pdf',d:'Reorder pages by 
   });
 }};
 
+
+/* ---- Picture clean-up (classic photo editing, no AI): smooth out compression blocks, enlarge, sharpen, whiten paper ---- */
+function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function blurCanvas(c,r,w,h){const o=cvs(w||c.width,h||c.height),g=o.getContext('2d');g.filter=`blur(${r}px)`;g.drawImage(c,0,0,o.width,o.height);return o}
+async function denoiseEdges(c,strength,R=2,ss=1.7){ // edge-preserving smoothing: removes JPEG blocks and grain, keeps letters sharp
+  const w=c.width,h=c.height,g=c.getContext('2d'),id=g.getImageData(0,0,w,h),a=id.data,o=new Uint8ClampedArray(a.length);
+  const sr=10+strength*22,inv=-1/(2*sr*sr),ws=[];for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)ws.push(Math.exp(-(dx*dx+dy*dy)/(2*ss*ss)));
+  const L=new Float32Array(w*h);for(let i=0,j=0;i<L.length;i++,j+=4)L[i]=.299*a[j]+.587*a[j+1]+.114*a[j+2];
+  const rw=new Float32Array(512);for(let d=-255;d<=256;d++)rw[d+255]=Math.exp(d*d*inv);
+  for(let y=0;y<h;y++){if(y%160===0)await tick();for(let x=0;x<w;x++){const i=y*w+x,l0=L[i];let sw=0,s0=0,s1=0,s2=0,k=0;
+    for(let dy=-R;dy<=R;dy++){const yy=y+dy<0?0:y+dy>=h?h-1:y+dy;for(let dx=-R;dx<=R;dx++,k++){const xx=x+dx<0?0:x+dx>=w?w-1:x+dx,j=yy*w+xx;
+      const wt=ws[k]*rw[(L[j]-l0+255)|0];sw+=wt;const q=j*4;s0+=a[q]*wt;s1+=a[q+1]*wt;s2+=a[q+2]*wt}}
+    const q=i*4;o[q]=s0/sw;o[q+1]=s1/sw;o[q+2]=s2/sw;o[q+3]=a[q+3]}}
+  id.data.set(o);g.putImageData(id,0,0);return c}
+function enlarge(c,TW,TH){while(c.width<TW){const n=cvs(Math.min(TW,c.width*2),0);n.height=Math.min(TH,Math.round(c.height*n.width/c.width));const g=n.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,n.width,n.height);c=n}return c}
+function sharpenCanvas(c,r,amt,thr){const g=c.getContext('2d'),id=g.getImageData(0,0,c.width,c.height),a=id.data,B=blurCanvas(c,r).getContext('2d').getImageData(0,0,c.width,c.height).data;
+  for(let k=0;k<a.length;k+=4){const d=(.299*(a[k]-B[k])+.587*(a[k+1]-B[k+1])+.114*(a[k+2]-B[k+2]));if(Math.abs(d)<thr)continue;const v=d*amt;a[k]+=v;a[k+1]+=v;a[k+2]+=v}g.putImageData(id,0,0);return c}
+function documentClean(c,bw,soft=1.5){ // keep the ink (text, numbers, signatures), turn paper and light background patterns white
+  const w=c.width,h=c.height,g=c.getContext('2d'),id=g.getImageData(0,0,w,h),a=id.data,N=w*h;
+  const sa=blurCanvas(c,soft).getContext('2d').getImageData(0,0,w,h).data; // slightly smoothed copy → clean letter edges
+  const L=new Float32Array(N);for(let i=0,j=0;i<N;i++,j+=4)L[i]=.299*sa[j]+.587*sa[j+1]+.114*sa[j+2];
+  // paper brightness around each spot: blur, then blur again ignoring the dark ink so letters don't pull it down
+  const r=Math.max(6,Math.round(Math.max(w,h)/45));const lc=cvs(w,h),lg=lc.getContext('2d'),li=lg.createImageData(w,h);
+  for(let i=0,j=0;i<N;i++,j+=4){li.data[j]=li.data[j+1]=li.data[j+2]=L[i];li.data[j+3]=255}lg.putImageData(li,0,0);
+  const b1=blurCanvas(lc,r).getContext('2d').getImageData(0,0,w,h).data;
+  for(let i=0,j=0;i<N;i++,j+=4){const v=L[i]<b1[j]-12?b1[j]:L[i];li.data[j]=li.data[j+1]=li.data[j+2]=v}lg.putImageData(li,0,0);
+  const bg=blurCanvas(lc,r).getContext('2d').getImageData(0,0,w,h).data;
+  // how much darker than the paper: little = background pattern (→ white), a lot = ink
+  const D=new Float32Array(N);let mx=0;for(let i=0,j=0;i<N;i++,j+=4){const d=bg[j]-L[i];D[i]=d;if(d>mx)mx=d}
+  const hist=new Uint32Array(256);for(let i=0;i<N;i++)if(D[i]>0)hist[Math.min(255,D[i]|0)]++;
+  let tot=0;for(let k=1;k<256;k++)tot+=hist[k];let acc=0,p97=60;for(let k=1;k<256;k++){acc+=hist[k];if(acc>tot*.985){p97=k;break}}
+  const t1=Math.max(10,Math.min(32,p97*.2)),t2=Math.max(t1+30,Math.min(120,p97*.78));
+  for(let i=0,j=0;i<N;i++,j+=4){let f=(D[i]-t1)/(t2-t1);f=f<0?0:f>1?1:f*f*(3-2*f);
+    if(bw){const v=255*(1-f);a[j]=a[j+1]=a[j+2]=v}
+    else{for(let k=0;k<3;k++){const ink=Math.min(255,a[j+k]*.55);a[j+k]=255*(1-f)+ink*f}}}
+  g.putImageData(id,0,0);return c}
+async function lanczosResize(c,TW,TH){ // Lanczos-3 enlarge: the sharpest natural way to make pixels bigger (used by Photoshop / GIMP)
+  const sw=c.width,sh=c.height,src=c.getContext('2d').getImageData(0,0,sw,sh).data,A=3;
+  const L=x=>x===0?1:(x>-A&&x<A)?A*Math.sin(Math.PI*x)*Math.sin(Math.PI*x/A)/(Math.PI*Math.PI*x*x):0;
+  const taps=(n,N)=>{const sc=N/n,res=[];for(let o=0;o<N;o++){const cx=(o+.5)/sc-.5,i0=Math.floor(cx)-A+1,ws=[];let t=0;for(let k=0;k<2*A;k++){const wv=L(cx-(i0+k));ws.push(wv);t+=wv}res.push([i0,ws.map(v=>v/t)])}return res};
+  const tx=taps(sw,TW),ty=taps(sh,TH),mid=new Float32Array(TW*sh*4);
+  for(let y=0;y<sh;y++){if(y%200===0)await tick();const ro=y*sw*4,mo=y*TW*4;for(let x=0;x<TW;x++){const[i0,ws]=tx[x];let r=0,g=0,b=0,al=0;for(let k=0;k<6;k++){const xi=Math.min(sw-1,Math.max(0,i0+k)),q=ro+xi*4,wv=ws[k];r+=src[q]*wv;g+=src[q+1]*wv;b+=src[q+2]*wv;al+=src[q+3]*wv}const m=mo+x*4;mid[m]=r;mid[m+1]=g;mid[m+2]=b;mid[m+3]=al}}
+  const o=cvs(TW,TH),og=o.getContext('2d'),od=og.createImageData(TW,TH),d=od.data;
+  for(let y=0;y<TH;y++){if(y%200===0)await tick();const[i0,ws]=ty[y];for(let x=0;x<TW;x++){let r=0,g=0,b=0,al=0;for(let k=0;k<6;k++){const yi=Math.min(sh-1,Math.max(0,i0+k)),q=(yi*TW+x)*4,wv=ws[k];r+=mid[q]*wv;g+=mid[q+1]*wv;b+=mid[q+2]*wv;al+=mid[q+3]*wv}const m=(y*TW+x)*4;d[m]=r;d[m+1]=g;d[m+2]=b;d[m+3]=al}}
+  og.putImageData(od,0,0);return o}
+function crispCanvas(c,r,amt,win){ // strong edge sharpening without halos: sharpened brightness is kept inside the local darkest/brightest values
+  const w=c.width,h=c.height,g=c.getContext('2d'),id=g.getImageData(0,0,w,h),a=id.data,N=w*h,B=blurCanvas(c,r).getContext('2d').getImageData(0,0,w,h).data;
+  const L=new Float32Array(N),mn=new Float32Array(N),mx=new Float32Array(N),t1=new Float32Array(N),t2=new Float32Array(N);
+  for(let i=0,j=0;i<N;i++,j+=4)L[i]=.299*a[j]+.587*a[j+1]+.114*a[j+2];
+  for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++){let lo=255,hi=0;for(let d=-win;d<=win;d++){const v=L[o+Math.min(w-1,Math.max(0,x+d))];if(v<lo)lo=v;if(v>hi)hi=v}t1[o+x]=lo;t2[o+x]=hi}}
+  for(let x=0;x<w;x++){for(let y=0;y<h;y++){let lo=255,hi=0;for(let d=-win;d<=win;d++){const q=Math.min(h-1,Math.max(0,y+d))*w+x;if(t1[q]<lo)lo=t1[q];if(t2[q]>hi)hi=t2[q]}mn[y*w+x]=lo;mx[y*w+x]=hi}}
+  for(let i=0,j=0;i<N;i++,j+=4){const bl=.299*B[j]+.587*B[j+1]+.114*B[j+2];let s2=L[i]+(L[i]-bl)*amt;s2=s2<mn[i]?mn[i]:s2>mx[i]?mx[i]:s2;const d=s2-L[i];a[j]+=d;a[j+1]+=d;a[j+2]+=d}
+  g.putImageData(id,0,0);return c}
+async function enhancePicture(file,o){ // o: {mode:'clear'|'extra', up:'auto'|1..4} — colours are never changed  → {canvas, scale}
+  const bm=await bitmapOf(file);let c=cvs(bm.width,bm.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0);bm.close&&bm.close();
+  const big=Math.max(c.width,c.height);let x=o.up==='auto'?(big<1000?3:big<1800?2:big<2600?1.5:1):+o.up;
+  x=Math.max(1,Math.min(x,10000/big,Math.sqrt(4e7/(c.width*c.height))));
+  const ex=o.mode==='extra';
+  if(c.width*c.height<=1.6e7){await denoiseEdges(c,1.2,3,2.4);if(c.width*c.height<=4e6)await denoiseEdges(c,.8,2,1.5)} // smooth out blotchy compression blocks, keep letter edges
+  if(x>1){const TW=Math.round(c.width*x),TH=Math.round(c.height*x);c=(TW*TH<=6e7)?await lanczosResize(c,TW,TH):enlarge(c,TW,TH)} // Lanczos enlarge
+  await tick();crispCanvas(c,Math.max(1,x*.9),ex?3:1.8,Math.max(1,Math.round(x)));crispCanvas(c,Math.max(.7,x*.4),ex?1.2:.7,1);   // sharper edges, no halos (brightness only — colours stay the same)
+  if(x>=2)sharpenCanvas(c,Math.max(2,x*1.4),ex?.25:.15,3);                 // a little local contrast so small text stands out
+  return{canvas:c,scale:x}}
+
 /* ---- Images to PDF ---- */
 T.img2pdf={t:'Images → PDF',ic:'JPG→PDF',c:'c-img',g:'to',d:'Turn many pictures (hundreds at once) into one PDF. “Original quality” keeps every pixel — no compression.',run(b){
   const st=fileBox(b,{accept:'image/*,.heic,.heif',hint:'JPG, PNG, WEBP, HEIC (iPhone), GIF, BMP — select hundreds at once; drag to reorder',thumbs:true});
   b.insertAdjacentHTML('beforeend',optsHTML(`<label>Page size<select id="o_size"><option value="fit">Same as each picture (full HD)</option><option value="a4">A4</option><option value="letter">Letter</option><option value="a3">A3</option></select></label>
     <label>Orientation<select id="o_or"><option value="auto">Automatic (per picture)</option><option value="p">Portrait</option><option value="l">Landscape</option></select></label>
     <label>Margin<select id="o_mg"><option value="0">None</option><option value="18">Small</option><option value="36">Medium</option></select></label>
+    <label>Make clearer<select id="o_enh"><option value="off">Off — keep picture exactly as it is</option><option value="clear">Sharp &amp; clear — same colours</option><option value="extra">Extra sharp — same colours</option></select></label>
+    <label>Enlarge small pictures<select id="o_up"><option value="auto">Automatic (small ones get bigger)</option><option value="1">No</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
     <label>Quality<select id="o_q"><option value="orig">Original — no quality loss</option><option value="med">High (smaller file)</option><option value="low">Medium (smallest file)</option></select></label>
     <label>File name<input type="text" id="o_name" value="photos"></label>
-    <label class="ck"><input type="checkbox" id="o_sep"> One PDF per picture</label>`));
+    <label class="ck"><input type="checkbox" id="o_sep"> One PDF per picture</label>`)+`<div class="enhpv hidden" id="enhpv"><div><b>Before</b><canvas id="pvA"></canvas></div><div><b>After</b><canvas id="pvB"></canvas></div></div>`);
+  const upRow=$('o_up').closest('label');const showUp=()=>{upRow.style.display=val('o_enh')==='off'?'none':''};$('o_enh').addEventListener('change',showUp);showUp();
+  const pvBtn=document.createElement('button');pvBtn.className='btn ghost';pvBtn.id='pvBtn';pvBtn.textContent='Preview before / after';
+  pvBtn.onclick=async()=>{if(!st.files.length)return msg('⚠ Add a picture first');if(val('o_enh')==='off')$('o_enh').value='clear',showUp();msg('Making preview…');
+    try{const f=st.files[0],bm=await bitmapOf(f),r=await enhancePicture(f,{mode:val('o_enh'),up:val('o_up')});const box=$('enhpv');box.classList.remove('hidden');
+      const show=(cv,src)=>{const k=Math.min(1,560/src.width);cv.width=Math.round(src.width*k);cv.height=Math.round(src.height*k);const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,cv.width,cv.height)};
+      show($('pvA'),bm);show($('pvB'),r.canvas);
+      // also a 1:1 zoom of the middle, where you can see the difference
+      msg(`Preview: ${bm.width}×${bm.height} → ${r.canvas.width}×${r.canvas.height} px. Click a picture to zoom in.`);
+      const zoom=e=>{const cv=e.currentTarget,isB=cv.id==='pvB',src=isB?r.canvas:bm,z=!cv.dataset.z;cv.dataset.z=z?'1':'';if(!z){show(cv,src);return}
+        const k=isB?1:r.scale,ww=Math.round(560/k),hh=Math.round(ww*.6),sx=Math.max(0,Math.round(bm.width/2-ww/2)),sy=Math.max(0,Math.round(bm.height/2-hh/2));
+        cv.width=560;cv.height=Math.round(hh*k*560/(ww*k));const g=cv.getContext('2d');g.imageSmoothingEnabled=isB;g.drawImage(src,sx*(isB?r.scale:1),sy*(isB?r.scale:1),ww*(isB?r.scale:1),hh*(isB?r.scale:1),0,0,cv.width,cv.height)};
+      $('pvA').onclick=$('pvB').onclick=e=>{zoom({currentTarget:$('pvA')});zoom({currentTarget:$('pvB')})};
+    }catch(e){msg('⚠ '+e.message)}};
   addGo('Make PDF',async()=>{
     if(!st.files.length)throw new Error('Add the pictures first');await need('pdflib');const{PDFDocument}=PDFLib;
-    const size=val('o_size'),or=val('o_or'),mg=+val('o_mg'),q=val('o_q'),sep=val('o_sep');const res=[];let doc=sep?null:await PDFDocument.create(),bad=[];
+    const size=val('o_size'),or=val('o_or'),mg=+val('o_mg'),q=val('o_q'),sep=val('o_sep'),enh=val('o_enh');const res=[];let doc=sep?null:await PDFDocument.create(),bad=[];
     for(let i=0;i<st.files.length;i++){const f=st.files[i];prog(i/st.files.length);msg(`Picture ${i+1} of ${st.files.length}: ${f.name}`);if(i%3===0)await tick();
-      try{const d=sep?await PDFDocument.create():doc;const r=await embedImage(d,f,q);let pw,ph;
-        if(size==='fit'){const s=q==='orig'?.75:1;pw=r.w*s+2*mg;ph=r.h*s+2*mg}else{[pw,ph]=PAGE[size];const land=or==='l'||(or==='auto'&&r.w>r.h);if(land)[pw,ph]=[ph,pw]}
+      try{const d=sep?await PDFDocument.create():doc;let r,phys=1;
+        if(enh!=='off'){msg(`Picture ${i+1} of ${st.files.length}: making it clearer…`);const E=await enhancePicture(f,{mode:enh,up:val('o_up')});phys=E.scale;
+          const bl=await canvasBlob(E.canvas,q==='orig'?'image/png':'image/jpeg',q==='orig'?1:q==='med'?.92:.85);E.canvas.width=E.canvas.height=0;
+          const by=new Uint8Array(await bl.arrayBuffer());const im=q==='orig'?await d.embedPng(by):await d.embedJpg(by);r={im,w:im.width,h:im.height}}
+        else r=await embedImage(d,f,q);let pw,ph;
+        if(size==='fit'){const s=(q==='orig'||enh!=='off'?.75:1)/phys;pw=r.w*s+2*mg;ph=r.h*s+2*mg}else{[pw,ph]=PAGE[size];const land=or==='l'||(or==='auto'&&r.w>r.h);if(land)[pw,ph]=[ph,pw]}
         const p=d.addPage([pw,ph]);const aw=pw-2*mg,ah=ph-2*mg,s=Math.min(aw/r.w,ah/r.h);const w=r.w*s,h=r.h*s;p.drawImage(r.im,{x:(pw-w)/2,y:(ph-h)/2,width:w,height:h});
         if(sep)res.push({name:base(f.name)+'.pdf',blob:new Blob([await d.save()],{type:'application/pdf'})})}
       catch(e){bad.push(f.name)}}
     if(!sep){msg('Writing the PDF…');await tick();res.push({name:(val('o_name')||'photos')+'.pdf',blob:new Blob([await doc.save()],{type:'application/pdf'})})}
     prog(1);results(res,(val('o_name')||'photos')+'.zip');msg(bad.length?`⚠ ${bad.length} could not be read (damaged or unknown picture type): ${bad.slice(0,5).join(', ')}`:`${st.files.length} pictures done`);
-  });
+  });  $('act').appendChild(pvBtn);
 }};
 
 /* ---- PDF to images ---- */
