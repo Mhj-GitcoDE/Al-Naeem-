@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Al Naeem Jewellery 3D gold designs</title>
-<meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and a spinning 3D diamond logo; a product showcase or design portfolio.">
+<meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and seven frames circling a diamond logo, and an engineering study with stress and heat simulations; a product showcase or design portfolio.">
 <meta name="description" content="22K gold frames for PAMP Fortuna bars by Al Naeem Jewellery L.L.C, Dubai. Turn each design in 3D and see it for every bar size.">
 <link rel="icon" href="assets/logo.svg">
-<link rel="stylesheet" href="css/style.css?v=261225205939">
+<link rel="stylesheet" href="css/style.css?v=261225211958">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="locked">
@@ -20,17 +20,17 @@
 
 <header>
   <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="400" height="279"><span>Al Naeem Jewellery L.L.C</span></a>
-  <nav aria-label="Main"><a href="#showroom">Showroom</a><a href="#held">How it holds</a><a href="#designs">Designs</a><a href="#bars">Sizes</a><a href="#engineering">Engineering</a><a href="#cad">CAD files</a></nav>
+  <nav aria-label="Main"><a href="#showroom">Showroom</a><a href="#held">How it holds</a><a href="#designs">Designs</a><a href="#bars">Sizes</a><a href="#engineering">Engineering</a><a href="#making">The study</a><a href="#cad">CAD files</a></nav>
 </header>
 
 <main>
 <section id="top">
-  <div class="up">
-    <h1>Al Naeem Jewellery L.L.C</h1>
-    <p>22K gold frames for PAMP Fortuna bars, designed in 3D in Dubai. Pick one up and turn it round.</p>
-    <a class="go" href="#showroom">Open the showroom</a>
+  <div id="orbit" role="img" aria-label="Seven gold frames circling the Al Naeem Jewellery diamond logo"></div>
+  <div class="up open">
+    <h1>Gold frames, engineered in Dubai</h1>
+    <p>Seven 22K designs for PAMP Fortuna bars, from 1 g to 100 g.</p>
+    <a class="go" href="#showroom">Open the showroom</a> <a class="key" href="#making">See how they are tested</a>
   </div>
-  <div id="logo" role="img" aria-label="Al Naeem Jewellery diamond logo in 3D gold"></div>
 </section>
 
 <section id="showroom" aria-label="Showroom">
@@ -143,7 +143,7 @@
     </div>
     <div>
       <h3>Then test every frame</h3>
-      <p>Each design is measured in the computer in all nine sizes. A result is shown here only once it has been measured.</p>
+      <p>Each design is measured in the computer in all nine sizes. A result is shown here only once it has been measured. The strength tests are in <a href="#making">the full study</a>.</p>
       <ul id="tests"></ul>
     </div>
   </div>
@@ -162,13 +162,90 @@
 </section>
 
 <section id="making">
-  <h2 class="up">From drawing to gold</h2>
+  <h2 class="up">From idea to gold: the full study</h2>
+  <div class="up abstract"><h3>Abstract</h3>
+    <p>A pendant frame must carry a pure gold bar without glue, survive daily wear, and use as little 22K gold as it can. This study takes seven frame designs for a 10 g bar from a written brief to a CAD solid. It then loads each one in a finite element model: a pull on the ring, bending, a side squeeze, vibration, and a jeweller's torch. Pillow and Greek key are the strongest. Rope and Coin edge hold a bar with a wide margin, but their rings are the first to bend under a hard pull. Wax printing, casting and wear tests come next.</p></div>
+
+  <div class="chap"><div class="up"><h3>1. The idea and the brief</h3>
+    <p>The work starts with what the frame must do, written so that each line can be checked.</p>
+    <table class="plainT"><thead><tr><th scope="col">Requirement</th><th scope="col">Target</th></tr></thead><tbody>
+    <tr><td>Hold the bar with no glue or solder</td><td>Front lip and folding tabs, prongs or a top screw</td></tr>
+    <tr><td>Carry its own weight and the bar</td><td>About 0.25 N for the heaviest 10 g frame</td></tr>
+    <tr><td>Survive a sharp tug on the chain</td><td>20 N, about 2 kg, without bending for good</td></tr>
+    <tr><td>Show the whole face of the bar</td><td>Lip kept to a narrow edge</td></tr>
+    <tr><td>Be castable in 22K gold</td><td>One closed solid with no hidden pockets</td></tr></tbody></table></div>
+    <figure class="see"><div data-step="lines"></div><figcaption>Figure 1. Pillow as a line drawing.</figcaption></figure></div>
+
+  <div class="chap flip"><div class="up"><h3>2. Design in CAD</h3>
+    <p>The frame is built the way it will be used, from the bar outwards.</p>
+    <ol class="cadsteps"><li><strong>Bar.</strong> A block of 15.8 × 26.5 × 1.25 mm sets every other size.</li><li><strong>Section.</strong> The shape of the rim is drawn once, as if the frame had been sawn through.</li><li><strong>Sweep.</strong> That shape is carried round the bar to make the border.</li><li><strong>Pocket.</strong> A step is cut from the back, leaving the lip at the front.</li><li><strong>Hold.</strong> Tabs, ring and bail are added and joined into one solid.</li></ol>
+    <p>All seven 10 g files were reopened from STEP and each is one closed solid.</p></div>
+    <figure class="see"><svg id="secs" viewBox="0 0 700 330" role="img" aria-label="The sawn section of all seven rims, to one scale"></svg><figcaption>Figure 2. The rim section of each design at one scale. Front of the pendant at the top, bar on the left. Drawn from the website models, which differ slightly from the CAD.</figcaption></figure></div>
+
+  <h3 class="up big">3. Simulation lab</h3>
+  <p class="up lead">Each solid is split into thousands of small tetrahedra, and the forces are balanced across all of them at once. This is the method used by programs such as Ansys, run here with open-source tools. Choose a test and a design.</p>
+  <div class="simlab up">
+    <div class="ctl">
+      <span class="lab2">Test</span><div class="set" id="labTests" role="group" aria-label="Test"></div>
+      <span class="lab2">Design</span><div class="set" id="labDesigns" role="group" aria-label="Design"></div>
+      <label class="tick"><input type="checkbox" id="labMesh" checked> Show the mesh</label>
+      <p id="labText"></p>
+    </div>
+    <div id="labStage" tabindex="0" role="application" aria-label="3D simulation result. Drag, or use the arrow keys, to turn it."></div>
+    <div class="read"><div id="labScale"></div><dl id="labNums"></dl></div>
+  </div>
+  <p class="up note" id="labNote"></p>
+
+  <div class="two up">
+    <div><h3>4. The equations</h3>
+      <p>Every solid obeys force balance, with stress tied to strain by Hooke's law:</p>
+      <math display="block"><mrow><mo>∇</mo><mo>·</mo><mi>σ</mi><mo>+</mo><mi>f</mi><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="1em"/><mi>σ</mi><mo>=</mo><mn>2</mn><mi>μ</mi><mi>ε</mi><mo>+</mo><mi>λ</mi><mi>tr</mi><mo>(</mo><mi>ε</mi><mo>)</mo><mi>I</mi></mrow></math>
+      <p>The six stresses at a point become one number, the von Mises stress, which is compared with the yield strength:</p>
+      <math display="block"><mrow><msub><mi>σ</mi><mi>v</mi></msub><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>[</mo><msup><mrow><mo>(</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>σ</mi><mn>2</mn></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><msub><mi>σ</mi><mn>2</mn></msub><mo>−</mo><msub><mi>σ</mi><mn>3</mn></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><msub><mi>σ</mi><mn>3</mn></msub><mo>−</mo><msub><mi>σ</mi><mn>1</mn></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>]</mo></mrow></msqrt></mrow></math>
+      <p>The torch test solves how heat spreads and leaks to the air:</p>
+      <math display="block"><mrow><mi>ρ</mi><mi>c</mi><mfrac><mrow><mo>∂</mo><mi>T</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>=</mo><mo>∇</mo><mo>·</mo><mo>(</mo><mi>k</mi><mo>∇</mo><mi>T</mi><mo>)</mo></mrow></math></div>
+    <div><h3>5. What the model assumes</h3>
+      <table class="plainT"><thead><tr><th scope="col">22K gold</th><th scope="col">Value</th><th scope="col">Basis</th></tr></thead><tbody>
+      <tr><td>Stiffness</td><td>78 GPa</td><td>Pure gold [1]</td></tr><tr><td>Yield strength</td><td>90 MPa</td><td>Cautious assumption</td></tr><tr><td>Breaking strength</td><td>220 MPa</td><td>Soft 22K [2]</td></tr><tr><td>Poisson's ratio</td><td>0.42</td><td>Assumption</td></tr><tr><td>Density</td><td>17.8 g/cm³</td><td>Alloy supplier [3]</td></tr><tr><td>Heat conduction</td><td>200 W/m·K</td><td>Assumption, below pure gold's 318</td></tr></tbody></table>
+      <p>Yield matters most: above it the gold stays bent. Your own alloy may be softer or harder.</p></div>
+  </div>
+
+  <div class="two up">
+    <div><h3>6. Can the numbers be trusted?</h3>
+      <p>First, the solver was given a plain beam with a known answer. It came within 1.6% of the textbook figure.</p>
+      <p>Then Pillow was solved four times with finer and finer meshes. Bending and squeeze settle within a few percent. The peak at the ring still moves by about 9% either way, so treat that figure as a guide.</p></div>
+    <figure class="see"><svg id="conv" viewBox="0 0 540 314" role="img" aria-label="Highest stress against mesh size"></svg><figcaption>Figure 3. Highest stress in Pillow as the mesh gets finer.</figcaption></figure>
+  </div>
+
+  <h3 class="up big">7. Results for all seven frames</h3>
+  <p class="up lead">How hard you can pull, press or squeeze each 10 g frame before the gold starts to stay bent.</p>
+  <div class="up tbl" tabindex="0" role="region" aria-label="Results table"><table id="resT"></table></div>
+
+  <div class="two up">
+    <div><h3>8. What we learned</h3><ul class="find">
+      <li><strong>The ring is the weak point.</strong> In every frame with a fixed ring, the highest stress in the pull test sits where the ring meets the frame. Hanging a bar uses only a small part of its strength.</li>
+      <li><strong>Rope and Coin edge need a thicker ring.</strong> They start to bend at about 1 kg of pull, half the 2 kg target.</li>
+      <li><strong>Thin sides squeeze in.</strong> Rope, Coin edge and Diamond-cut bend for good before 20 N of side pressure. A bar inside would support them, but it was left out here.</li>
+      <li><strong>Never solder with the bar in.</strong> With the ring at 650 °C, the bottom of a frame passes 240 °C within ten seconds. Fit bars and stones after all torch work.</li></ul></div>
+    <div><h3>9. Limits of this study</h3><ul class="find">
+      <li>It covers the 10 g size only, with the frame empty.</li><li>The gold is treated as elastic. Folding the tabs bends it past that on purpose, so that needs a real bend test.</li><li>Stress right beside the points where a frame is held is left out, because a perfectly rigid hold exaggerates it.</li><li>Casting pores, solder joints, wear and sudden knocks are not included.</li><li>Plain and Diamond-cut have a separate top piece, so their pull test is still to do.</li></ul></div>
+  </div>
+
+  <h3 class="up big">10. From file to finished pendant</h3>
+  <p class="up lead">These workshop steps are planned. No frame has been cast yet.</p>
   <ol class="steps">
-    <li><div data-step="lines"></div><div class="up"><strong>1. Draw</strong><p>The frame is modelled around the exact size of the bar.</p></div></li>
-    <li><div data-step="wax"></div><div class="up"><strong>2. Print</strong><p>A printer builds it in wax or resin, layer by layer.</p></div></li>
-    <li><div data-step="raw"></div><div class="up"><strong>3. Cast</strong><p>Molten 22K gold takes the place of the wax.</p></div></li>
-    <li><div data-step="gold"></div><div class="up"><strong>4. Polish</strong><p>The feed stem is cut away and the gold is brought to a shine.</p></div></li>
+    <li><div data-step="wax"></div><div class="up"><strong>Print</strong><p>A resin printer builds the frame in thin layers, scaled up slightly for the caster's shrinkage. It is checked against a real bar.</p></div></li>
+    <li><div data-step="raw"></div><div class="up"><strong>Cast</strong><p>The print is set in plaster and burnt out. Molten 22K, poured above about 990 °C [3], fills the space it leaves.</p></div></li>
+    <li><div data-step="gold"></div><div class="up"><strong>Finish</strong><p>The feed stem is cut off, the pocket is cleaned to size, and the gold is filed, polished and hallmarked.</p></div></li>
+    <li><div data-step="held"></div><div class="up"><strong>Prove</strong><p>The bar goes in and the tabs are folded. The frame is weighed, tugged and shaken, then compared with this study.</p></div></li>
   </ol>
+
+  <div class="up refs"><h3>References</h3><ol>
+    <li>Goodfellow. <a href="https://www.goodfellow.com/usa/material/precious-metals/gold/l/temper%3Aannealed">High-purity gold: material properties</a>.</li>
+    <li>Total Materia. <a href="https://www.totalmateria.com/en-us/articles/gold-and-gold-alloys/">Gold and gold alloys</a>: 22 carat, 5.5% silver and 2.8% copper, annealed.</li>
+    <li>22K casting grain, <a href="https://www.etsy.com/listing/676071464/22k-yellow-gold-casting-grain-916-yellow">supplier data</a>: 17.8 g/cm³, melting range 965 to 990 °C.</li>
+    <li>Tools: Gmsh for the mesh, scikit-fem and Intel MKL PARDISO for the solution.</li></ol>
+    <p>These are computer estimates. Have a goldsmith check a frame before it is worn or sold.</p></div>
 </section>
 </main>
 
@@ -179,7 +256,7 @@
   <p>The frames are designed by Al Naeem Jewellery. PAMP and Lady Fortuna are trademarks of PAMP. The bar shown inside them is a display model, not a PAMP bar.</p>
   <button type="button" class="key" id="lockNow" style="margin-top:16px">Lock this site</button></div>
 </footer>
-<script type="module" src="js/lock.js?v=261225205939"></script>
-<script type="module" src="js/main.js?v=261225205939"></script>
+<script type="module" src="js/lock.js?v=261225211958"></script>
+<script type="module" src="js/main.js?v=261225211958"></script>
 </body>
 </html>
