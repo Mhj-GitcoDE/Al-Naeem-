@@ -73,7 +73,7 @@ export function buildFrame(style, size) {
     profiles.push(at => prof(at, Math.round(at / L * N) % N));
     const rows = [];
     for (let i = 0; i < N; i++) { const s = i / N * L, [x, y, nx, ny] = P.at(s); rows.push(prof(s, i).map(([d, z]) => [x + nx * d, y + ny * d, z])); }
-    const k = skin(rows, { every: Math.max(1, Math.round(N / 56)), ...opt });
+    const k = skin(rows, { every: Math.max(1, Math.round(N / 18)), cols: 0, ...opt, ...(opt.flat ? {} : { cols: 0, every: Math.max(1, Math.round(N / 18)) }) });
     (opt.satin ? satin : gold).push(k.g); lines.push(...k.line);
   };
   const e = b * .06;
@@ -85,7 +85,7 @@ export function buildFrame(style, size) {
     sweep(160, () => c, { cols: 3 });
   } else if (style === "diamond") {
     const n = 2 * Math.round(L / (b * .62));
-    sweep(n, (s, i) => { const u = i % 2; return [...step, [0, T * .55], [b * (u ? .22 : .42), T * (u ? .8 : 1.35)], [b * (u ? .62 : .8), T * (u ? 1.35 : .75)], [b, T * .35], [b, -T * .6], [b * .85, -T]]; }, { flat: true, every: 1, cols: 7 });
+    sweep(n, (s, i) => { const u = i % 2; return [...step, [0, T * .55], [b * (u ? .22 : .42), T * (u ? .8 : 1.35)], [b * (u ? .62 : .8), T * (u ? 1.35 : .75)], [b, T * .35], [b, -T * .6], [b * .85, -T]]; }, { flat: true, every: 1e9, cols: 0 });
     const c = soften([[-b * .12, zs], [-b * .12, T * .7], [b * .06, T * .7], [b * .06, zs]], e);
     sweep(160, () => c, { cols: 2 });
   } else if (style === "coin") {
@@ -99,7 +99,7 @@ export function buildFrame(style, size) {
     for (let i = 0; i < n; i++) { const [x, y, nx, ny] = P.at(i / n * L), px = x + nx * b / 2, py = y + ny * b / 2;
       q.setFromAxisAngle(z, i * .7); mats.push(m.clone().compose(new THREE.Vector3(px, py, T * .62), q, new THREE.Vector3(D, D, D)));
       const seg = 10; for (let k = 0; k < seg; k++) { const a = k / seg * TAU, a2 = (k + 1) / seg * TAU; pr.push(px + Math.cos(a) * D / 2, py + Math.sin(a) * D / 2, T * .7, px + Math.cos(a2) * D / 2, py + Math.sin(a2) * D / 2, T * .7); } }
-    lines.push(...pr); stones = { geometry: brilliant(), matrices: mats };
+    stones = { geometry: brilliant(), matrices: mats };
     // grains between the stones
     const bead = new THREE.SphereGeometry(b * .085, 8, 6), all = [];
     for (let i = 0; i < n; i++) for (const o of [.18, .82]) { const [x, y, nx, ny] = P.at((i + .5) / n * L); all.push(bead.clone().translate(x + nx * b * o, y + ny * b * o, T * .85)); }
@@ -115,8 +115,7 @@ export function buildFrame(style, size) {
       for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = v0 + i * 4 + j, c = v0 + i * 4 + (j + 1) % 4; idx.push(a, c, a + 4, a + 4, c, c + 4); }
       const e0 = v0, e1 = v0 + n * 4; idx.push(e0, e0 + 2, e0 + 1, e0, e0 + 3, e0 + 2, e1, e1 + 1, e1 + 2, e1, e1 + 2, e1 + 3);
       const K = i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
-      for (let i = 0; i < n; i++) for (const j of [1, 2]) lines.push(...K(v0 + i * 4 + j), ...K(v0 + i * 4 + 4 + j));
-      lines.push(...K(e0 + 1), ...K(e0 + 2), ...K(e1 + 1), ...K(e1 + 2)); };
+       };
     const lo = b * .3, hi = b * .9, h = (hi - lo) / 5, n = Math.round(L / (h * 6.2)), c = L / n, u = c / 6.2, w = h * .82;
     band(0, L, lo - h * .55, lo - h * .2); band(0, L, hi + h * .1, hi + h * .45);
     for (let i = 0; i < n; i++) { const s = i * c, H = k => lo + k * h;
@@ -138,31 +137,40 @@ export function buildFrame(style, size) {
   // four fold-over tabs: they stand open at the back, then bend in over the bar
   const tw = size.w * .1, tl = size.w * .14, tt = size.w * .022 + .1, tabs = [];
   for (const x of [-1, 1]) for (const y of [-.5, .5]) tabs.push({ side: x, x: x * (hw + p + tt / 2), y: y * hh, z: -T + .02 });
-  const tab = new THREE.BoxGeometry(tt, tw, tl).translate(0, 0, -tl / 2);
-  for (const q of tabs) { const E = new THREE.EdgesGeometry(tab).translate(q.x, q.y, q.z).attributes.position.array; for (const n of E) lines.push(n); }
+  // rounded at the tip and rooted inside the rim, so it reads as one piece with the frame
+  const ts = new THREE.Shape(), root = Math.min(.45, T * .4); ts.moveTo(-tw / 2, -root); ts.lineTo(-tw / 2, tl - tw / 2); ts.absarc(0, tl - tw / 2, tw / 2, Math.PI, 0, true); ts.lineTo(tw / 2, -root); ts.closePath();
+  const tab = new THREE.ExtrudeGeometry(ts, { depth: tt, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -tt / 2).applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
 
   // ring and fluted bail
   const rr = size.w * .085, tube = size.w * .026, top = hh + b, ry = top + rr * .82;
   const ring = new THREE.TorusGeometry(rr, tube, 12, 36).translate(0, ry, 0); gold.push(ring);
-  for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, a2 = (i + 1) / 36 * TAU; for (const q of [rr - tube, rr + tube]) lines.push(Math.cos(a) * q, ry + Math.sin(a) * q, 0, Math.cos(a2) * q, ry + Math.sin(a2) * q, 0); }
   const A = size.w * .205, B = size.w * .115, yc = ry + rr + A - tube * 2.6, wd = size.w * .165, th = size.w * .02, rows = [];
   for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, k = (1 + Math.cos(a)) / 2, W = wd * (.3 + .7 * Math.pow(k, .75)), pinch = .45 + .55 * Math.pow(k, .5);
     const y0 = yc + A * Math.cos(a), z = B * pinch * Math.sin(a), l = Math.hypot(Math.cos(a) * B, Math.sin(a) * A), ny = Math.cos(a) * B / l, nz = Math.sin(a) * A / l, row = [];
     for (let j = 0; j <= 18; j++) { const u = j / 9 - 1, o = th * (.5 + 1.9 * Math.pow(Math.abs(Math.cos(1.5 * Math.PI * u)), .7) * (u * u < .12 ? 1.35 : 1)) * (1 - .25 * u * u); row.push([u * W, y0 + ny * o, z + nz * o]); }
     for (let j = 0; j <= 4; j++) { const u = 1 - j / 2; row.push([u * W * .97, y0 - ny * th * .6, z - nz * th * .6]); }
     rows.push(row); }
-  const bail = skin(rows, { every: 3, cols: 7 }); lines.push(...bail.line);
+  const bail = skin(rows, { every: 11, cols: 0 }); lines.push(...bail.line);
   S.top = yc + A + th * 3; S.bottom = -(hh + b);
 
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
   // The metal you would see if you sawed across at height y: closed outlines in x and z.
   const q0 = Math.PI / 2 * (r + b / 2), a0 = 2 * (hw - r), b0 = 2 * (hh - r);
   const section = y => profiles.flatMap(f => [f(a0 / 2 + q0 + (hh - r - y)).map(([d, z]) => [hw + d, z]), f(a0 * 1.5 + 3 * q0 + b0 + (y + hh - r)).map(([d, z]) => [-hw - d, z])]);
-  return { tab, tabs, section, bail: bail.g, gold: merge(gold), satin: satin.length ? merge(satin) : null, stones, lines: lg, spec: S };
+  const out = { tab: merge([tab]), tabs, section, bail: merge([bail.g]), gold: merge(gold), satin: satin.length ? merge(satin) : null, stones, ribs: lg, spec: S };
+  return out;
+}
+
+// Makes every solid face outwards, so a cut through it can be filled in.
+function wound(g) {
+  const p = g.attributes.position.array, n = g.attributes.normal.array; let v = 0;
+  for (let i = 0; i < p.length; i += 9) v += p[i] * (p[i + 4] * p[i + 8] - p[i + 5] * p[i + 7]) - p[i + 1] * (p[i + 3] * p[i + 8] - p[i + 5] * p[i + 6]) + p[i + 2] * (p[i + 3] * p[i + 7] - p[i + 4] * p[i + 6]);
+  if (v < 0) { for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) for (const a of [p, n]) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } for (let i = 0; i < n.length; i++) n[i] = -n[i]; }
+  return g;
 }
 
 export function merge(list) {
-  const flat = list.map(g => g.index ? g.toNonIndexed() : g), n = flat.reduce((a, g) => a + g.attributes.position.count, 0);
+  const flat = list.map(g => wound(g.index ? g.toNonIndexed() : g)), n = flat.reduce((a, g) => a + g.attributes.position.count, 0);
   const p = new Float32Array(n * 3), q = new Float32Array(n * 3); let o = 0;
   for (const g of flat) { p.set(g.attributes.position.array, o); q.set(g.attributes.normal.array, o); o += g.attributes.position.array.length; }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(q, 3)); return g;
@@ -182,4 +190,9 @@ export function buildBar({ w, h, t }) {
   const r = w * .09, x = w / 2, y = h / 2, s = new THREE.Shape(), e = Math.min(.18, t * .2);
   s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
   return new THREE.ExtrudeGeometry(s, { depth: t - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -t / 2 + e);
+}
+
+// The drawing: only real edges (steps, facets, keys), worked out once for each frame when it is first drawn.
+export function edgesOf(f) {
+  return f.edges ||= [f.gold, f.bail, f.satin].filter(Boolean).map(g => new THREE.EdgesGeometry(g, 24));
 }

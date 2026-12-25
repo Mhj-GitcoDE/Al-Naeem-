@@ -1,16 +1,18 @@
 import * as THREE from "three";
 import { collections, sizes } from "./designs.js";
-import { buildFrame, buildBar, merge } from "./frames.js";
+import { buildFrame, buildBar, edgesOf, merge } from "./frames.js";
 import { LOGO } from "./logo.js";
 import { specs } from "./specs.js";
 import { tests } from "./tests.js";
+import { cad } from "./cad.js";
+import { unlockFile } from "./lock.js";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 const all = collections.flatMap(c => c.designs.map(d => ({ ...d, collection: c })));
 const frames = all.filter(d => d.style);
-const state = { design: all[0], size: sizes[3], split: 55, spinX: 0, spinY: -.45, drag: false, hold: 0, goal: 0 };
+const state = { design: all[0], size: sizes[3], split: 55, spinX: .1, spinY: -.45, drag: false, hold: 0, goal: 0 };
 
 /* ---------- page content from designs.js ---------- */
 const stages = [];
@@ -79,7 +81,7 @@ let renderer, scene, camera, env, clock = 0;
 const canvas = $("#scene");
 const goldCut = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), lineCut = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
 const M = {};
-try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true, powerPreference: "high-performance" }); }
 catch { document.body.classList.add("flat"); }
 
 function lights() {
@@ -96,13 +98,42 @@ function materials() {
   M.gold = gold(); M.satin = gold({ roughness: .46, color: 0xc48a2c });
   M.logo = new THREE.MeshBasicMaterial({ color: 0xf2c14a, toneMapped: false }); // one flat shade on every side
   M.bar = gold({ color: 0xffe597, roughness: .4, envMapIntensity: 1.7 });
+  M.mark = gold({ color: 0xe0a53a, roughness: .5, envMapIntensity: 1.2 });
   M.tab = gold({ roughness: .34, envMapIntensity: 1.5 });
   M.stone = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .25, roughness: .02, envMapIntensity: 2.4, ior: 2.3, iridescence: .7, iridescenceIOR: 1.6, flatShading: true, side: THREE.DoubleSide });
   M.wax = new THREE.MeshPhysicalMaterial({ color: 0x2f7fe0, roughness: .42, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide });
   M.raw = gold({ roughness: .68, color: 0xc9954a, envMapIntensity: .85 });
   M.line = new THREE.LineBasicMaterial({ color: 0xffc83d, transparent: true, opacity: .7, depthWrite: false });
   for (const k of ["gold", "satin", "stone", "tab"]) { M[k + "Cut"] = M[k].clone(); M[k + "Cut"].clippingPlanes = [goldCut]; }
-  M.lineCut = M.line.clone(); M.lineCut.clippingPlanes = [lineCut];
+  // the drawing side: dark solid faces hide what is behind, then edges and an outline on top
+  M.face = new THREE.MeshBasicMaterial({ color: 0x12276b, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 1.5 });
+  M.rib = new THREE.LineBasicMaterial({ color: 0xffc83d, transparent: true, opacity: .24 }); M.line.opacity = .95;
+  M.rim = new THREE.MeshBasicMaterial({ color: 0xffc83d, side: THREE.BackSide });
+  M.rim.onBeforeCompile = c => { c.uniforms.grow = { value: .009 }; c.vertexShader = "uniform float grow;\n" + c.vertexShader.replace("#include <project_vertex>", "vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.); vec3 away = normalize(normalMatrix * normal); mvPosition.xyz += away * grow; gl_Position = projectionMatrix * mvPosition;").replace("#include <begin_vertex>", "vec3 transformed = position;"); };
+  for (const k of ["line", "face", "rib", "rim"]) { M[k + "Cut"] = M[k].clone(); M[k + "Cut"].onBeforeCompile = M[k].onBeforeCompile; M[k + "Cut"].clippingPlanes = [lineCut]; }
+  // counts how many skins lie behind each point of the cut, so the solid metal there can be filled
+  const count = (side, op) => new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, depthTest: false, clippingPlanes: [goldCut], stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op });
+  M.countBack = count(THREE.BackSide, THREE.IncrementWrapStencilOp); M.countFront = count(THREE.FrontSide, THREE.DecrementWrapStencilOp);
+  M.cap = new THREE.MeshBasicMaterial({ map: hatching(), side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp });
+  M.sheet = new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false });
+  M.sheetLine = new THREE.LineBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: .85 });
+}
+
+let hatch;
+function hatching() {
+  if (hatch) return hatch;
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#ffd56b"; g.fillRect(0, 0, 64, 64); g.strokeStyle = "#7a4a08"; g.lineWidth = 9;
+  for (const o of [-64, 0, 64]) { g.beginPath(); g.moveTo(o - 8, 72); g.lineTo(o + 72, -8); g.stroke(); }
+  hatch = new THREE.CanvasTexture(c); hatch.wrapS = hatch.wrapT = THREE.RepeatWrapping; hatch.repeat.set(1.3, 1.3); hatch.colorSpace = THREE.SRGBColorSpace; hatch.anisotropy = 8; return hatch;
+}
+// adds the line-drawing version of a frame to a body; c is "Cut" when only one side is drawn
+function draw(body, f, pivots, c = "", mat = k => M[k + c]) {
+  for (const g of [f.gold, f.satin, f.bail]) if (g) body.add(new THREE.Mesh(g, mat("face")), new THREE.Mesh(g, mat("rim")));
+  for (const g of edgesOf(f)) body.add(new THREE.LineSegments(g, mat("line")));
+  body.add(new THREE.LineSegments(f.ribs, mat("rib")));
+  const te = f.tabEdges ||= new THREE.EdgesGeometry(f.tab, 24);
+  for (const p of pivots) p.add(new THREE.Mesh(f.tab, mat("face")), new THREE.LineSegments(te, mat("line")));
+  if (f.stones) { const e = f.stoneEdges ||= new THREE.TorusGeometry(.5, .035, 4, 20), m = new THREE.InstancedMesh(e, mat("rim").clone(), f.stones.matrices.length); m.material.side = THREE.DoubleSide; m.material.onBeforeCompile = () => {}; m.material.clippingPlanes = mat("rim").clippingPlanes; f.stones.matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; body.add(m); }
 }
 
 const store = new Map();
@@ -118,13 +149,24 @@ function make(design, size, look = "") {
     if (f.stones) { const m = new THREE.InstancedMesh(f.stones.geometry, M["stone" + cut], f.stones.matrices.length); f.stones.matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; m.name = "stones"; body.add(m); }
   }
   const pivots = []; // the four tabs, each on its own bend line
-  if (look !== "lines") for (const q of f.tabs) { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.userData.side = q.side; g.add(new THREE.Mesh(f.tab, metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal)); body.add(g); pivots.push(g); }
-  let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar); }
-  if (look === "lines" || cut) body.add(new THREE.LineSegments(f.lines, cut ? M.lineCut : M.line));
+  for (const q of f.tabs) { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.userData.side = q.side; if (look !== "lines") g.add(new THREE.Mesh(f.tab, metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal)); body.add(g); pivots.push(g); }
+  let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar);
+    const m = marks(), q = size.w * .0084, up = new THREE.Mesh(m.front, M.mark), back = new THREE.Mesh(m.back, M.mark); up.scale.set(q, q, 1); up.position.z = size.t / 2 - .02; back.scale.set(q * 1.6, q * 1.6, 1); back.rotation.y = Math.PI; back.position.set(-size.w * .0, 0, -size.t / 2 + .02); bar.add(up, back); }
+  let sheet = null;
+  let half = null; // when cut, the drawing side is moved away so the sawn face can be seen
+  if (look === "lines") draw(body, f, pivots);
+  else if (cut) { half = new THREE.Group(); body.add(half); draw(half, f, f.tabs.map(q => { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); half.add(g); return g; }), cut); }
+  if (cut) {
+    // fill the cut: count skins, then paint the hatch only where the saw meets metal
+    for (const g of [f.gold, f.satin, f.bail]) if (g) for (const m of [M.countBack, M.countFront]) { const x = new THREE.Mesh(g, m); x.renderOrder = -3; body.add(x); }
+    sheet = new THREE.Group(); const hh = S.top - S.bottom, d = size.w * .62, pg = new THREE.PlaneGeometry(d, hh * 1.04).rotateY(Math.PI / 2);
+    const uv = pg.attributes.uv, pp = pg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pp.getZ(i) * 14 / size.w * .8, pp.getY(i) * 14 / size.w * .8);
+    const cap = new THREE.Mesh(pg, M.cap); cap.renderOrder = -2; const film = new THREE.Mesh(pg, M.sheet); film.renderOrder = 5; const edge = new THREE.LineSegments(new THREE.EdgesGeometry(pg), M.sheetLine); edge.renderOrder = 6; sheet.add(cap, film, edge); sheet.position.y = (S.top + S.bottom) / 2; body.add(sheet);
+  }
   if (look === "raw") { const g = new THREE.CylinderGeometry(1.5, 1.1, 7, 20).translate(0, S.bottom - 2.6, 0), h = new THREE.CylinderGeometry(3.2, 2.4, 2.4, 28).translate(0, S.bottom - 7, 0); body.add(new THREE.Mesh(merge([g, h]), M.raw)); }
   const lo = look === "raw" ? S.bottom - 8.2 : S.bottom;
   body.position.y = -(S.top + lo) / 2;
-  root.userData = { h: S.top - lo, w: S.W, S, lo, mid: (S.top + lo) / 2, bar, pivots, size };
+  root.userData = { h: S.top - lo, w: S.W, S, lo, mid: (S.top + lo) / 2, sheet, half, body, bar, pivots, size };
   hold(root, look.hold ?? (cut ? state.hold : 0));
   return root;
 }
@@ -147,6 +189,16 @@ async function loadModel(d, root, body) {
   } catch { if (d === state.design) $("#text").textContent = `This model could not be loaded. Check that ${d.model} is in the repository.`; }
 }
 
+// raised marks on the show bar: our diamond on the front, our name on the back
+let stamped; function marks() {
+  if (stamped) return stamped;
+  const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; };
+  const make = list => new THREE.ExtrudeGeometry(list.map(([o, h]) => { const s = new THREE.Shape(pts(o)); s.holes = h.map(x => new THREE.Path(pts(x))); return s; }), { depth: .09, bevelEnabled: false, curveSegments: 1 });
+  const box = ([o]) => { const x = o.filter((_, i) => i % 2 === 0), y = o.filter((_, i) => i % 2); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+  const name = LOGO.filter(l => { const [a, b, c, d] = box(l), y = (c + d) / 2; return b - a < 40 && y > -6.6 && y < 9.5 && a < 32 && !(y < 0 && a > 13.4); });
+  return stamped = { front: make(LOGO), back: make(name).translate(0, -2, 0) };
+}
+
 function makeLogo() {
   const root = new THREE.Group(), spin = new THREE.Group(); root.add(spin);
   const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; };
@@ -159,13 +211,13 @@ function drop(s) { if (s.item) { scene.remove(s.item); s.item.traverse(o => o.is
 
 /* ---------- the workbench: cut the frame open, or pull it apart ---------- */
 const bench = { mode: "cut", v: 50, drag: false, x: .82, y: -.5 }, benchPlane = new THREE.Plane(), benchTop = new THREE.Plane();
-let hatch;
 function makeBench() {
-  if (!hatch) { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#ffcf5e"; g.fillRect(0, 0, 64, 64); g.strokeStyle = "#7a4a08"; g.lineWidth = 9; for (const o of [-64, 0, 64]) { g.beginPath(); g.moveTo(o - 8, 72); g.lineTo(o + 72, -8); g.stroke(); } hatch = new THREE.CanvasTexture(c); hatch.wrapS = hatch.wrapT = THREE.RepeatWrapping; hatch.repeat.set(1.3, 1.3); hatch.colorSpace = THREE.SRGBColorSpace; hatch.anisotropy = 8; }
+  hatching();
   const d = rowDesign(), size = sizes.find(s => s.id === "10g") || sizes[0], root = make(d, size, { hold: 1 }), U = root.userData, body = U.bar.parent, f = shape(d.style, size);
   const own = new Map(), clip = m => { if (!own.has(m)) { const c = m.clone(); c.clippingPlanes = [benchPlane]; own.set(m, c); } return own.get(m); };
   body.traverse(o => { if (o.isMesh) o.material = clip(o.material); });
-  const lm = M.line.clone(); lm.clippingPlanes = [benchTop]; const lines = new THREE.LineSegments(f.lines, lm); body.add(lines);
+  const lines = new THREE.Group(), mine = {}, tops = U.pivots.map(p => { const g = new THREE.Group(); g.position.copy(p.position); g.rotation.copy(p.rotation); lines.add(g); return g; });
+  draw(lines, f, tops, "", k => { if (!mine[k]) { mine[k] = M[k].clone(); mine[k].onBeforeCompile = M[k].onBeforeCompile; mine[k].clippingPlanes = [benchTop]; } return mine[k]; }); body.add(lines);
   const cap = new THREE.Group(); body.add(cap); Object.assign(U, { f, cap, lines, body, bail: body.getObjectByName("bail"), stones: body.getObjectByName("stones"), size, barMat: new THREE.MeshBasicMaterial({ color: 0xffedb0, side: THREE.DoubleSide }), capMat: new THREE.MeshBasicMaterial({ map: hatch, side: THREE.DoubleSide }), at: null });
   return root;
 }
@@ -175,18 +227,19 @@ function placeBench(r, root) {
   const U = root.userData, S = U.S, s = U.size, cut = bench.mode === "cut", v = bench.v / 100, spin = root.children[0];
   spin.rotation.set(bench.x, bench.y, 0); U.cap.visible = U.lines.visible = cut;
   const lim = S.hh - S.r - .6, y = lerp(-lim, lim, v), e = cut ? 0 : v;
-  U.bail.position.y = e * s.w * .55; U.bar.position.z = S.seat - e * s.w * .75; if (U.stones) U.stones.position.z = e * s.w * .4;
-  U.pivots.forEach(p => { p.position.z = -S.T + .02 - e * s.w * 1.35; p.rotation.y = p.userData.side * Math.PI / 2 * .98; });
+  U.bail.position.y = e * s.w * .55; U.bar.position.z = S.seat - Math.max(0, e - .25) * s.w * 1.1; if (U.stones) U.stones.position.z = e * s.w * .4;
+  // the tabs are part of the frame: they stay on it and open first, then the bar can leave
+  U.pivots.forEach(p => { p.rotation.y = p.userData.side * Math.PI / 2 * .98 * (1 - Math.min(1, e / .25)); });
   root.updateMatrixWorld(true);
   if (cut) {
-    benchPlane.set(new THREE.Vector3(0, -1, 0), y).applyMatrix4(U.body.matrixWorld); benchTop.set(new THREE.Vector3(0, 1, 0), -y).applyMatrix4(U.body.matrixWorld);
+    benchPlane.set(new THREE.Vector3(0, -1, 0), y).applyMatrix4(U.body.matrixWorld); const lift = s.w * .42; U.lines.position.y = lift; benchTop.set(new THREE.Vector3(0, 1, 0), -y - lift).applyMatrix4(U.body.matrixWorld);
     if (U.at !== y) { U.at = y; for (const c of [...U.cap.children]) { c.geometry.dispose(); U.cap.remove(c); }
       for (const p of U.f.section(y)) U.cap.add(poly(p, y + .01, U.capMat)); magnify(U, y); const a = s.w / 2, z0 = S.seat - s.t / 2, z1 = S.seat + s.t / 2; U.cap.add(poly([[-a, z0], [a, z0], [a, z1], [-a, z1]], y + .02, U.barMat)); }
   } else benchPlane.set(new THREE.Vector3(0, 1, 0), 1e4);
   // name each part, with a line to the spot it belongs to
   const b = S.b, tabZ = U.pivots[0].position.z, list = cut
     ? [["Front lip", [-S.hw - S.p * .4, y, S.zs + .3], -1], ["Step for the bar", [-S.hw - S.p, y, S.seat], -1], ["Gold bar, " + s.t + " mm", [s.w * .2, y, S.seat], 1], ["22K border", [S.hw + b * .6, y, 0], 1]]
-    : [["Bail", [s.w * .1, S.top - s.w * .2 + U.bail.position.y, 0], 1], U.stones ? ["Stones", [-S.hw - b / 2, S.hh * .3, S.T + U.stones.position.z], -1] : null, ["22K frame", [-S.hw - b * .6, -S.hh * .45, S.T * .6], -1], ["Gold bar", [s.w * .3, s.h * .1, U.bar.position.z], 1], ["Holding tabs", [U.pivots[2].position.x, U.pivots[2].position.y, tabZ], 1]].filter(Boolean);
+    : [["Bail", [s.w * .1, S.top - s.w * .2 + U.bail.position.y, 0], 1], U.stones ? ["Stones", [-S.hw - b / 2, S.hh * .3, S.T + U.stones.position.z], -1] : null, ["22K frame", [-S.hw - b * .6, -S.hh * .45, S.T * .6], -1], ["Gold bar", [s.w * .3, s.h * .1, U.bar.position.z], 1], ["Holding tabs, part of the frame", [U.pivots[2].position.x, U.pivots[2].position.y, tabZ - s.w * .1], 1]].filter(Boolean);
   while (tags.children.length < list.length) tags.append(el("span", "tag")); while (tags.children.length > list.length) tags.lastChild.remove();
   const pts = list.map(([n, p, side]) => { v3.set(...p); U.body.localToWorld(v3).project(camera); return { n, side, x: (v3.x + 1) / 2 * vw - r.left, y: (1 - v3.y) / 2 * vh - r.top }; });
   let d = ""; for (const side of [-1, 1]) { let ly = -99; for (const q of pts.filter(q => q.side === side).sort((a, b) => a.y - b.y)) { q.ly = Math.max(ly + 34, Math.min(r.height - 20, q.y - 26)); ly = q.ly; } }
@@ -204,7 +257,7 @@ function magnify(U, y) {
 const benchStage = $("#benchStage"); stage(benchStage, makeBench, { bench: true, back: true, fit: .66 });
 for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => { bench.mode = b.dataset.mode; bench.v = bench.mode === "cut" ? 50 : 70; $("#benchRange").value = bench.v; bench.x = bench.mode === "cut" ? .82 : .3; bench.y = bench.mode === "cut" ? -.5 : -.95; benchText(); };
 $("#benchRange").oninput = e => { bench.v = +e.target.value; };
-function benchText() { const c = bench.mode === "cut"; for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === bench.mode); $("#lens").hidden = !c; $("#lo").textContent = c ? "Bottom" : "Together"; $("#hi").textContent = c ? "Top" : "Apart"; $("#benchRange").setAttribute("aria-label", c ? "Move the cut up or down" : "Pull the parts apart"); $("#benchNote").textContent = c ? "Move the cut up and down. Below it is gold; above it the drawing shows what was removed. The striped face is the sawn metal, with the bar sitting in its step." : "Slide to separate the parts. The bar sits between the front lip and the tabs, so nothing is glued or soldered to it."; }
+function benchText() { const c = bench.mode === "cut"; for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === bench.mode); $("#lens").hidden = !c; $("#lo").textContent = c ? "Bottom" : "Together"; $("#hi").textContent = c ? "Top" : "Apart"; $("#benchRange").setAttribute("aria-label", c ? "Move the cut up or down" : "Pull the parts apart"); $("#benchNote").textContent = c ? "Move the cut up and down. Below it is gold; the drawing above it is the part that was lifted off. The striped face is the sawn metal, with the bar sitting in its step." : "Slide to take it apart. The tabs are one piece with the frame: they open first, then the bar comes out of the back. Nothing is glued or soldered to the bar."; }
 benchText();
 { let px, py; benchStage.onpointerdown = e => { bench.drag = true; px = e.clientX; py = e.clientY; benchStage.setPointerCapture(e.pointerId); }; benchStage.onpointermove = e => { if (!bench.drag) return; bench.y += (e.clientX - px) * .009; bench.x = Math.max(-.5, Math.min(1.45, bench.x + (e.clientY - py) * .007)); px = e.clientX; py = e.clientY; }; benchStage.onpointerup = benchStage.onpointercancel = () => { bench.drag = false; };
   benchStage.onkeydown = e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[e.key]; if (m) { e.preventDefault(); bench.y += m[0]; bench.x += m[1]; } }; }
@@ -212,6 +265,14 @@ benchText();
 /* does each listed size really weigh what the bar says? volume × 19.32 g/cm³ */
 { const box = $("#weigh"), stated = { "1g": 1, "2-5g": 2.5, "5g": 5, "10g": 10, "half-oz": 15.55, "20g": 20, "1oz": 31.1, "50g": 50, "100g": 100 };
   for (const s of sizes) { const g = s.w * s.h * s.t * .01932, w = stated[s.id]; if (!w) continue; const q = g / w, li = el("li"), bar = el("span", "gauge"), fill = el("i"); fill.style.width = q / 1.2 * 100 + "%"; bar.append(fill); li.append(el("b", null, s.name), bar, el("span", null, g.toFixed(2) + " g")); box.append(li); } }
+
+/* the locked CAD files */
+if (cad.length) {
+  $("#cadNote").textContent = "STEP and STL files in one zip for each frame, in finished sizes. Have your caster check them before use.";
+  for (const d of all) { const mine = cad.filter(c => c.design === d.id); if (!mine.length) continue; const set = el("div", "set"); $("#cadList").append(el("h3", null, d.name), set);
+    for (const c of mine) { const n = sizes.find(s => s.id === c.size)?.name || c.size, b = el("button", "key", n); b.type = "button"; b.setAttribute("aria-label", `Download ${d.name}, ${n}`); set.append(b);
+      b.onclick = async () => { b.textContent = "Opening…"; try { const a = el("a"); a.href = URL.createObjectURL(new Blob([await unlockFile("cad/" + c.file)], { type: "application/zip" })); a.download = c.file.replace(/\.locked$/, ""); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); b.textContent = n; } catch { b.textContent = n + ": failed, try again"; } }; } }
+}
 
 /* the test board */
 { const t = $("#tests"); for (const x of tests) { const li = el("li"), a = el("div"); a.append(el("strong", null, x.name), el("p", null, x.how)); li.append(a, el("span", "res" + (x.result ? " done" : ""), x.result || "Being measured")); t.append(li); } }
@@ -230,14 +291,14 @@ function room() {
 const FOV = 28, DIST = 20; let vw = 0, vh = 0, k = 1;
 function size() { vw = innerWidth; vh = canvas.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, vw < 700 ? 1.75 : 2)); renderer.setSize(vw, vh, false); camera.aspect = vw / vh; camera.updateProjectionMatrix(); k = 2 * Math.tan(FOV * Math.PI / 360) * DIST / vh; }
 
-const wLine = $("#dimW"), hLine = $("#dimH"), sweepEl = $("#sweep"), v3 = new THREE.Vector3();
+const wLine = $("#dimW"), hLine = $("#dimH"), v3 = new THREE.Vector3();
 function place(s, r, t) {
   const I = s.item, U = I.userData; let z;
   if (s.scale) z = Math.min(r.height / shape(rowDesign().style, sizes[sizes.length - 1]).spec.top / 1.62, r.width / (U.w * 1.06)) , z *= k;
   else z = Math.min(r.height / U.h, r.width / U.w) * (s.main && vw < 860 ? .74 : s.bench && bench.mode === "cut" ? .98 : s.fit || .9) * k;
   I.scale.setScalar(z);
   const cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2;
-  I.position.set(cx * k, -cy * k, 0);
+  I.position.set((cx - (s.main && r.width < 620 ? 28 : 0)) * k, -cy * k, 0);
   if (s.scale) I.position.y = -(r.bottom - vh / 2) * k + U.h * z / 2;
   const spin = I.children[0], off = cy / vh;
   if (s.main) { spin.rotation.set(state.spinX, state.spinY, 0); }
@@ -250,15 +311,17 @@ const lerp = (a, b, t) => a + (b - a) * t, look = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener("pointermove", e => { if (e.pointerType !== "touch") { look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
 function measure(r) {
-  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine, sweepEl]) n.hidden = !S; if (!S) { goldCut.constant = 1e3; return; }
-  const z = I.scale.x, px = z / k, cx = r.left + r.width / 2, half = I.userData.w * px / 2, x = cx + (state.split / 100 - .5) * half * 2.5;
-  const wx = (x - vw / 2) * k; goldCut.constant = wx; lineCut.constant = -wx;
+  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine]) n.hidden = !S; if (!S) { goldCut.constant = 1e3; return; }
+  const U = I.userData, z = I.scale.x, px = z / k, cx = I.position.x / k + vw / 2, half = U.w * px / 2, x = (state.split / 100 - .5) * U.w * 1.12, show = state.split > 1 && state.split < 99;
+  I.updateMatrixWorld(true); const cut = state.split >= 99 ? 1e3 : state.split <= 1 ? -1e3 : x;
+  goldCut.set(new THREE.Vector3(-1, 0, 0), cut).applyMatrix4(U.body.matrixWorld); const gap = show ? state.size.w * .3 : 0; if (U.half) U.half.position.x = gap;
+  lineCut.set(new THREE.Vector3(1, 0, 0), -cut - gap).applyMatrix4(U.body.matrixWorld);
+  if (U.sheet) { U.sheet.position.x = x; U.sheet.visible = show; }
   // the bar's own width and height, drawn like a workshop drawing
   const s = state.size, y0 = -I.userData.mid * px, midY = r.top + r.height / 2 - y0, bw = s.w * px, bh = s.h * px, R = $("#stage").getBoundingClientRect();
   const low = midY + -S.bottom * px + 16; 
   wLine.style.cssText = `left:${cx - bw / 2 - R.left}px;top:${low - R.top}px;width:${bw}px`; wLine.firstChild.textContent = s.w + " mm";
-  hLine.style.cssText = `left:${cx + half + 18 - R.left}px;top:${midY - bh / 2 - R.top}px;height:${bh}px`; hLine.firstChild.textContent = s.h + " mm";
-  sweepEl.style.left = x - R.left + "px"; sweepEl.style.opacity = state.split < 2 || state.split > 98 ? 0 : 1;
+  wLine.hidden = show; hLine.style.cssText = `left:${cx + half + gap * px + 18 - R.left}px;top:${midY - bh / 2 - R.top}px;height:${bh}px`; hLine.firstChild.textContent = s.h + " mm";
 }
 
 let last = 0, dirty = 3;
@@ -276,7 +339,7 @@ function tick(now) {
   else if (!state.drag && !calm.matches) { state.spinY += dt * .22 * (state.dir || 1); if (Math.abs(state.spinY) > .75) state.dir = -Math.sign(state.spinY); state.spinX = lerp(state.spinX, .1, .03); }
   let built = 0;
   for (const s of stages) {
-    const r = s.node.getBoundingClientRect(), on = r.width > 0 && r.bottom > -60 && r.top < vh + 60 && r.right > -40 && r.left < vw + 40;
+    const r = s.node.getBoundingClientRect(), q = s.bench ? s.node.parentNode.getBoundingClientRect() : r, on = r.width > 0 && q.bottom > -60 && q.top < vh + 60 && r.right > -40 && r.left < vw + 40;
     if (on && !s.item && !built++) { s.item = s.make(); scene.add(s.item); }
     if (!s.item) continue; s.item.visible = on; if (on) { place(s, r, clock); if (s.main) measure(r); }
   }
