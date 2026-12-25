@@ -8,5 +8,14 @@ export const cad = [
   {"design": "pillow", "size": "20g", "file": "pillow_20g.zip.locked", "bytes": 821231},
   {"design": "pillow", "size": "1oz", "file": "pillow_1oz.zip.locked", "bytes": 836406},
   {"design": "pillow", "size": "50g", "file": "pillow_50g.zip.locked", "bytes": 857481},
-  {"design": "pillow", "size": "100g", "file": "pillow_100g.zip.locked", "bytes": 855368}
+  {"design": "pillow", "size": "100g", "file": "pillow_100g.zip.locked", "bytes": 855368},
+  {"design": "greek", "size": "1g", "file": "greek_1g.zip.locked", "bytes": 816407},
+  {"design": "greek", "size": "2-5g", "file": "greek_2_5g.zip.locked", "bytes": 836904},
+  {"design": "greek", "size": "5g", "file": "greek_5g.zip.locked", "bytes": 839178},
+  {"design": "greek", "size": "10g", "file": "greek_10g.zip.locked", "bytes": 829874},
+  {"design": "greek", "size": "half-oz", "file": "greek_half_oz.zip.locked", "bytes": 833992},
+  {"design": "greek", "size": "20g", "file": "greek_20g.zip.locked", "bytes": 852166},
+  {"design": "greek", "size": "1oz", "file": "greek_1oz.zip.locked", "bytes": 857755},
+  {"design": "greek", "size": "50g", "file": "greek_50g.zip.locked", "bytes": 866987},
+  {"design": "greek", "size": "100g", "file": "greek_100g.zip.locked", "bytes": 862960}
 ];

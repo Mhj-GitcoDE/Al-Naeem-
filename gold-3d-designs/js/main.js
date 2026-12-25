@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225222556";
-import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225222556";
-import { LOGO } from "./logo.js?v=261225222556";
-import { specs } from "./specs.js?v=261225222556";
-import { tests } from "./tests.js?v=261225222556";
-import { cad } from "./cad.js?v=261225222556";
-import { unlockFile } from "./lock.js?v=261225222556";
-import { results, mesh, YIELD } from "./results.js?v=261225222556";
+import { collections, sizes } from "./designs.js?v=261225224750";
+import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225224750";
+import { LOGO } from "./logo.js?v=261225224750";
+import { specs } from "./specs.js?v=261225224750";
+import { tests } from "./tests.js?v=261225224750";
+import { cad } from "./cad.js?v=261225224750";
+import { unlockFile } from "./lock.js?v=261225224750";
+import { results, mesh, YIELD } from "./results.js?v=261225224750";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -104,7 +104,6 @@ function materials() {
   const pic = n => { const t = new THREE.TextureLoader().load("assets/" + n); t.anisotropy = 8; return t; };
 const lady = pic("lady.jpg"); lady.colorSpace = THREE.SRGBColorSpace;
   M.figure = gold({ color: 0xffffff, map: lady, metalness: .35, roughness: .38, envMapIntensity: 1.25, normalMap: pic("lady-relief.jpg"), emissive: 0xffffff, emissiveMap: lady, emissiveIntensity: .42 });
-  M.mark = gold({ color: 0xe0a53a, roughness: .5, envMapIntensity: 1.2 });
   M.tab = gold({ roughness: .34, envMapIntensity: 1.5 });
   M.stone = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .25, roughness: .02, envMapIntensity: 2.4, ior: 2.3, iridescence: .7, iridescenceIOR: 1.6, flatShading: true, side: THREE.DoubleSide });
   M.wax = new THREE.MeshPhysicalMaterial({ color: 0x2f7fe0, roughness: .42, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide });
@@ -162,8 +161,7 @@ function make(design, size, look = "", lock) {
   let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar);
     // the lady of plenty on the front, our logo on the back
     const face = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .97, size.h * .97), M.figure); face.position.z = size.t / 2 + .012; bar.add(face);
-    const q = size.w * .0058, back = new THREE.Mesh(marks(), M.mark); back.scale.set(q, q, 1); back.rotation.y = Math.PI; back.position.set(0, size.h * .25, -size.t / 2 + .02); bar.add(back);
-    const words = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .9, size.w * .9), stampOf(size)); words.rotation.y = Math.PI; words.position.set(0, -size.h * .17, -size.t / 2 - .015); bar.add(words); }
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .97, size.h * .97), stampOf(size)); back.rotation.y = Math.PI; back.position.z = -size.t / 2 - .012; bar.add(back); }
   let sheet = null;
   let half = null; // when cut, the drawing side is moved away so the sawn face can be seen
   if (look === "lines") draw(body, f, pivots);
@@ -207,23 +205,36 @@ async function loadModel(d, root, body) {
 }
 
 // our raised diamond logo for the back of the show bar
-// The writing pressed into the back of the bar: weight, fineness and our own serial number.
+// The back of the bar, struck like a minted one: everything stands up from a satin field. A height picture is drawn
+// first (border, logo, weight, fineness, serial number), and the light and shade are worked out from it.
 const stampStore = new Map();
 function stampOf(size) {
   if (stampStore.has(size.id)) return stampStore.get(size.id);
-  const c = document.createElement("canvas"), n = c.width = c.height = 1024, x = c.getContext("2d"), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const serial = "ANJ " + String(sizes.indexOf(size) + 1).padStart(6, "0"), rows = [[size.stamp, 150, 150, 700], ["FINE GOLD", 345, 104, 600], ["999.9", 520, 172, 700], [serial, 800, 112, 600]];
-  const ink = () => {
-    x.clearRect(0, 0, n, n); x.textAlign = "center"; x.textBaseline = "middle";
-    for (const [dy, color] of [[5, "#ffe6a0"], [0, "#5a3605"]]) { x.fillStyle = color; for (const [text, y, px, wt] of rows) { x.font = `${wt} ${px}px Saira, sans-serif`; x.letterSpacing = "6px"; x.fillText(text, n / 2 + 3, y + dy, n * .96); } x.fillRect(150, 672 + dy, n - 300, 7); }
-    t.needsUpdate = true;
+  const n = 1024, k = Math.round(n * size.h / size.w), cv = () => { const c = document.createElement("canvas"); c.width = n; c.height = k; return c; };
+  const shade = cv(), bump = cv(), rough = cv(), tex = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }, T = [tex(shade), tex(bump), tex(rough)]; T[0].colorSpace = THREE.SRGBColorSpace;
+  const serial = "ANJ " + String(sizes.indexOf(size) + 1).padStart(6, "0"), [num, unit] = size.stamp.split(" ");
+  const strike = () => {
+    const c = cv(), x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#000"; x.fillRect(0, 0, n, k); x.strokeStyle = x.fillStyle = "#fff";
+    for (const [q, w] of [[62, 9], [84, 3]]) { x.lineWidth = w; x.beginPath(); x.roundRect(q, q, n - 2 * q, k - 2 * q, 104 - q * .55); x.stroke(); }
+    const s = 6.5, y0 = k * .235; x.beginPath(); for (const [o, holes] of LOGO) for (const a of [o, ...holes]) { for (let i = 0; i < a.length; i += 2) x[i ? "lineTo" : "moveTo"](n / 2 + a[i] * s, y0 - a[i + 1] * s); x.closePath(); } x.fill("evenodd");
+    x.textAlign = "center"; x.textBaseline = "alphabetic";
+    const line = (t, y, px, gap) => { x.font = `600 ${px}px Cinzel, "Times New Roman", serif`; x.letterSpacing = gap + "px"; x.fillText(t, n / 2 + gap / 2, y); return x.measureText(t).width - gap; };
+    line(num, k * .56, 236, 4); line(unit, k * .627, 84, 24);
+    const w = line("FINE GOLD", k * .733, 66, 12), r = (n - 250 - w) / 2 - 26; for (const a of [125, n - 125 - r]) x.fillRect(a, k * .733 - 25, r, 5);
+    line("999.9", k * .818, 142, 8); line(serial, k * .893, 62, 10);
+    const soft = (f) => { const d = cv(), g = d.getContext("2d", { willReadFrequently: true }); g.filter = `blur(${f}px)`; g.drawImage(c, 0, 0); return g.getImageData(0, 0, n, k).data; };
+    const H = soft(1.8), W = soft(9), out = [shade, bump, rough].map(e => e.getContext("2d")), D = out.map(g => g.createImageData(n, k)), at = (a, b) => H[(Math.max(0, Math.min(k - 1, b)) * n + Math.max(0, Math.min(n - 1, a))) * 4] / 255;
+    for (let b = 0; b < k; b++) for (let a = 0; a < n; a++) {
+      const i = (b * n + a) * 4, h = H[i] / 255, near = Math.max(0, W[i] / 255 - h), dx = (at(a - 1, b) - at(a + 1, b)) * 3.4, dy = (at(a, b + 1) - at(a, b - 1)) * 3.4, m = 1 / Math.hypot(dx, dy, 1);
+      const lit = (at(a + 2, b + 2) - at(a - 2, b - 2)) * .30, grain = (((a * 7919 ^ b * 104729) * 31 >>> 3) % 97 / 97 - .5) * .035 * (1 - h), v = Math.max(.25, .69 + h * .32 - near * .5 + lit + grain);
+      D[0].data[i] = Math.min(255, 252 * v); D[0].data[i + 1] = Math.min(255, (172 + 26 * h) * v); D[0].data[i + 2] = Math.min(255, (48 + 44 * h) * v);
+      D[1].data[i] = 127.5 + dx * m * 127.5; D[1].data[i + 1] = 127.5 - dy * m * 127.5; D[1].data[i + 2] = 127.5 + m * 127.5;
+      D[2].data[i] = D[2].data[i + 2] = 255; D[2].data[i + 1] = 255 * (.56 - h * .3); for (const d of D) d.data[i + 3] = 255;
+    }
+    out.forEach((g, i) => g.putImageData(D[i], 0, 0)); T.forEach(t => { t.needsUpdate = true; });
   };
-  ink(); Promise.all([600, 700].map(w => document.fonts?.load(w + " 100px Saira"))).then(ink);
-  const m = new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: .25, roughness: .6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .25, depthWrite: false }); stampStore.set(size.id, m); return m;
-}
-let stamped; function marks() {
-  const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; };
-  return stamped ||= new THREE.ExtrudeGeometry(LOGO.map(([o, h]) => { const s = new THREE.Shape(pts(o)); s.holes = h.map(x => new THREE.Path(pts(x))); return s; }), { depth: .09, bevelEnabled: false, curveSegments: 1 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: T[0], normalMap: T[1], roughnessMap: T[2], roughness: 1, metalness: .5, envMapIntensity: 1.25, emissive: 0xffffff, emissiveMap: T[0], emissiveIntensity: .48 });
+  strike(); document.fonts?.load("600 100px Cinzel").then(strike); stampStore.set(size.id, m); return m;
 }
 
 function makeLogo() {

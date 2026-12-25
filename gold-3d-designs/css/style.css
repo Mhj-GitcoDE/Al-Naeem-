@@ -1,3 +1,4 @@
+@font-face{font-family:Cinzel;src:url(../fonts/cinzel.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Michroma;src:url(../fonts/michroma.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Saira;src:url(../fonts/saira.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--navy:#0a1746;--deep:#060e30;--lit:#1c3790;--gold:#f2c14a;--pale:#ffe9b0;--shade:#8a5a12;--ink:#fbf4e2;--soft:#c3cbe8;--rule:rgba(242,193,74,.38)}
