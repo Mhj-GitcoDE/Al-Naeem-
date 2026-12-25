@@ -627,9 +627,9 @@ async function enhancePicture(file,o){ // o: {mode:'clear'|'extra', up:'auto'|1.
   if(c.width*c.height<=1.6e7){if(sm){await denoiseEdges(c,1.2,3,2.4);if(c.width*c.height<=4e6)await denoiseEdges(c,.8,2,1.5)}  // heavy: melt blocky squares
     else await denoiseEdges(c,.08,1,.9)}                                   // light: only fine grain, every detail kept
   if(x>1){const TW=Math.round(c.width*x),TH=Math.round(c.height*x);c=(TW*TH<=6e7)?await lanczosResize(c,TW,TH):enlarge(c,TW,TH)} // Lanczos enlarge
-  await tick();crispCanvas(c,Math.max(1,x*.9),ex?3.4:sm?3:2.2,Math.max(1,Math.round(x)));crispCanvas(c,Math.max(.7,x*.4),ex?1.4:sm?1.2:.8,1);   // sharper edges, no halos (brightness only — colours stay the same)
-  if(x>=2)sharpenCanvas(c,Math.max(2,x*1.4),ex?.3:.18,3);                  // a little local contrast so small text stands out
-  if((ex||sm)&&c.width*c.height<=1.2e7){await denoiseEdges(c,.15,2,1.4);crispCanvas(c,Math.max(.7,x*.35),.8,1)} // flatten speckles in smooth areas, re-define the lines
+  if(x>1.2){const b=blurCanvas(c,x*.38);c.getContext('2d').drawImage(b,0,0)}  // melt the tiny zig-zags and ringing left from the small original
+  await tick();crispCanvas(c,Math.max(1,x*1.05),ex?2.6:sm?2.2:1.7,Math.max(1,Math.round(x*.7)));   // crisp edges, kept inside local dark/light so no halos or zig-zags (brightness only — colours stay the same)
+  if(x>=2)sharpenCanvas(c,Math.max(3,x*2.2),ex?.28:.18,3);                 // a little depth so text and details stand out
   return{canvas:c,scale:x}}
 
 /* ---- Images to PDF ---- */

@@ -1,6 +1,6 @@
 /* Al Naeem Jewellery Acrobat: lets it install as a desktop app and open without internet after first use.
    Always tries the internet first, so updates show straight away. */
-var CACHE = 'an-acrobat-v5';
+var CACHE = 'an-acrobat-v6';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png']); }));
   self.skipWaiting();
