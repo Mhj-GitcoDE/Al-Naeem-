@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al Naeem Jewellery 3D gold designs</title>
+<meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and a spinning 3D diamond logo; a product showcase or design portfolio.">
+<meta name="description" content="22K gold frames for PAMP Fortuna bars by Al Naeem Jewellery L.L.C, Dubai. Turn each design in 3D and see it for every bar size.">
+<link rel="icon" href="assets/logo.svg">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header>
+  <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="400" height="279"><span>Al Naeem Jewellery L.L.C</span></a>
+  <nav aria-label="Main"><a href="#showroom">Showroom</a><a href="#held">How it holds</a><a href="#designs">Designs</a><a href="#bars">Sizes</a><a href="#engineering">Engineering</a><a href="#making">Making</a></nav>
+</header>
+
+<main>
+<section id="top">
+  <div class="up">
+    <h1>Al Naeem Jewellery L.L.C</h1>
+    <p>22K gold frames for PAMP Fortuna bars, designed in 3D in Dubai. Pick one up and turn it round.</p>
+    <a class="go" href="#showroom">Open the showroom</a>
+  </div>
+  <div id="logo" role="img" aria-label="Al Naeem Jewellery diamond logo in 3D gold"></div>
+</section>
+
+<section id="showroom" aria-label="Showroom">
+  <div class="up">
+    <h2 id="name" aria-live="polite">Plain</h2>
+    <p id="text"></p>
+    <p id="spec"></p>
+    <span class="lab" id="l1">Design</span>
+    <div class="set" id="styles" role="group" aria-labelledby="l1"></div>
+    <div id="sizeBlock">
+      <span class="lab" id="l2" style="margin-top:0">Bar size</span>
+      <div class="set" id="sizes" role="group" aria-labelledby="l2"></div>
+      <div class="mix"><label for="split">Drawing</label><input id="split" type="range" min="0" max="100" value="55" aria-label="Slide from line drawing to polished gold"><span>Gold</span></div>
+      <button type="button" class="go" id="fit" style="margin-top:18px">Put the bar in</button>
+      <p id="note" aria-live="polite" style="min-height:1.6em;margin-top:14px"></p>
+    </div>
+  </div>
+  <div id="stage" class="up" tabindex="0" role="application" aria-label="3D view of the design. Drag, or use the arrow keys, to turn it.">
+    <div id="dimW" class="dimline"><span></span></div><div id="dimH" class="dimline"><span></span></div><div id="sweep"></div>
+  </div>
+</section>
+
+<section id="held">
+  <h2 class="up">How the bar is held</h2>
+  <p class="up" style="margin-top:14px;color:var(--soft)">Seen from the back. The bar can come out again: open the tabs gently and it slides free.</p>
+  <ol class="steps three">
+    <li><div data-hold="0"></div><div class="up"><strong>1. A step for the bar</strong><p>The back of the opening is cut to the bar's size. The front is slightly smaller, so a lip stops the bar falling through.</p></div></li>
+    <li><div data-hold="0.36"></div><div class="up"><strong>2. The bar goes in</strong><p>It drops in from behind and rests against the lip, with its front face in full view.</p></div></li>
+    <li><div data-hold="1"></div><div class="up"><strong>3. The tabs close</strong><p>Two small gold tabs on each long side fold flat over its back.</p></div></li>
+  </ol>
+  <h3 class="up" style="margin:64px 0 0">Three ways to lock it in</h3>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+    <pattern id="cut" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#d99a26"/><path d="M0 0V9" stroke="#8a5a12" stroke-width="2.4"/></pattern>
+    <linearGradient id="bar" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".5" stop-color="#ffd968"/><stop offset="1" stop-color="#f0b93c"/></linearGradient>
+    <linearGradient id="rim" x2="1" y2="1"><stop stop-color="#f7c453"/><stop offset="1" stop-color="#b9781a"/></linearGradient>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#ffe9b0"/></marker></defs></svg>
+  <div class="ways up" id="ways">
+    <figure>
+      <svg viewBox="0 0 440 400" role="img" aria-label="Cross-section: the bar rests behind a front lip and a tab folds over its back on each side">
+        <text x="220" y="34" class="m">Front of the pendant</text>
+        <g id="half"><path d="M44 252V152Q44 104 84 104Q116 104 124 128V178H100V252Z" fill="url(#cut)" class="o"/><path d="M78 250H168Q172 250 172 255V262Q172 267 168 267H84Q78 267 78 260Z" fill="#f2c14a" class="o"/></g>
+        <use href="#half" transform="matrix(-1 0 0 1 440 0)"/>
+        <rect x="104" y="181" width="232" height="66" rx="7" fill="url(#bar)" class="o"/>
+        <text x="220" y="221" class="d">Gold bar</text>
+        <path d="M220 92L132 146M220 92L308 146" class="l"/><text x="220" y="80">Lip stops the bar</text>
+        <path d="M220 312L160 270M220 312L280 270" class="l"/><text x="220" y="334">Tabs fold over the back</text>
+        <text x="220" y="382" class="m">Back of the pendant</text>
+      </svg>
+      <figcaption><strong>Fold-over tabs</strong><span>Cut through the middle, seen from above. The thickness is enlarged so you can see the step.</span></figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 440 400" role="img" aria-label="The bar slides down a slot in the frame, then a top piece with the bail closes it and a small screw locks it">
+        <path d="M196 34Q196 8 220 8Q244 8 244 34L232 54H208Z" fill="url(#rim)" class="o"/><path d="M124 78Q124 56 146 56H294Q316 56 316 78V84H124Z" fill="url(#rim)" class="o"/>
+        <rect x="142" y="112" width="156" height="216" rx="8" fill="url(#bar)" class="o"/><text x="220" y="178" class="d">Gold bar</text>
+        <path d="M124 206V354Q124 376 146 376H294Q316 376 316 354V206H290V350H150V206Z" fill="url(#rim)" class="o"/>
+        <path d="M142 206V356H298V206" class="h"/>
+        <path d="M220 206V262" class="a"/>
+        <path d="M352 70H322" class="a"/><circle cx="366" cy="70" r="11" fill="#f2c14a" class="o"/><path d="M359 70H373" stroke="#4a2f08" stroke-width="3"/>
+        <text x="440" y="106" class="e">Small screw</text><text x="440" y="126" class="e">locks the top</text>
+        <text x="0" y="62" class="s">Top piece</text><text x="0" y="82" class="s">with bail</text><path d="M84 68H118" class="l"/>
+        <text x="0" y="272" class="s">Slot holds</text><text x="0" y="292" class="s">the edges</text><path d="M88 278H140" class="l"/>
+      </svg>
+      <figcaption><strong>Slide-in top</strong><span>Seen from the front. The bar slides down a slot, as on the plain and diamond-cut frames, then the top closes it in.</span></figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 440 400" role="img" aria-label="Back of a frame with four corner prongs bent over the bar">
+        <path d="M120 40H320Q344 40 344 64V336Q344 360 320 360H120Q96 360 96 336V64Q96 40 120 40Z" fill="url(#rim)" class="o"/>
+        <rect x="118" y="62" width="204" height="276" rx="12" fill="url(#bar)" class="o"/>
+        <text x="220" y="196" class="d">Back of</text><text x="220" y="218" class="d">the gold bar</text>
+        <g fill="#f2c14a" class="o" id="pr"><path d="M100 60L116 44L156 84A11 11 0 0 1 140 100Z"/><path d="M340 60L324 44L284 84A11 11 0 0 0 300 100Z"/><path d="M100 340L116 356L156 316A11 11 0 0 0 140 300Z"/><path d="M340 340L324 356L284 316A11 11 0 0 1 300 300Z"/></g>
+        <path d="M220 128L164 98M220 128L276 98" class="l dk"/><text x="220" y="148" class="d">Prongs</text>
+      </svg>
+      <figcaption><strong>Corner prongs</strong><span>Seen from the back. Four prongs bend over the corners, the way a stone is set.</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="designs">
+  <h2 class="up">PAMP bar frames</h2>
+  <div id="wall"></div>
+</section>
+
+<section id="bars">
+  <h2 class="up">Nine sizes, true to each other</h2>
+  <p class="up" style="margin-top:14px;color:var(--soft)">The <span id="rowName" style="text-transform:lowercase">plain</span> frame for every bar from 1 g to 100 g, all at one scale. Choose a size to see it in the showroom.</p>
+  <div id="lineupWrap" tabindex="0" role="region" aria-label="Frames in nine sizes"><div id="lineup"></div></div>
+</section>
+
+<section id="engineering">
+  <h2 class="up">Inside the engineering</h2>
+  <p class="up lead">A frame has to grip a bar that is barely over a millimetre thick, without glue or solder. This is how each one is worked out.</p>
+  <div class="bench">
+    <div class="up">
+      <h3>Cut it open</h3>
+      <div class="set" role="group" aria-label="View"><button type="button" class="chip" data-mode="cut">Cut through</button><button type="button" class="chip" data-mode="apart">Pull apart</button></div>
+      <div class="mix"><span id="lo">Bottom</span><input id="benchRange" type="range" min="0" max="100" value="50"><span id="hi">Top</span></div>
+      <p id="benchNote"></p>
+      <figure id="lens"><svg aria-label="Enlarged cross-section of the frame's edge" role="img" preserveAspectRatio="xMidYMid meet"><defs><pattern id="saw" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".5" height=".5" fill="#f2c14a"/><path d="M0 0V.5" stroke="#8a5a12" stroke-width=".13"/></pattern></defs><path class="barcut"/><path class="metal"/><path class="tabcut"/></svg>
+      <figcaption>The sawn edge, enlarged. Striped: the 22K frame, front at the top. Pale: the gold bar in its step. Solid: a tab folded under it.</figcaption></figure>
+    </div>
+    <div id="benchStage" class="up" tabindex="0" role="application" aria-label="3D cut-through of the frame. Drag, or use the arrow keys, to turn it."><svg id="wires" aria-hidden="true"><path/></svg><div id="tags"></div></div>
+  </div>
+  <div class="two up" id="paper">
+    <div>
+      <h3>Weigh it on paper first</h3>
+      <p>Before drawing anything, each listed bar size is turned into a weight: width × height × thickness × the density of pure gold. If it lands on the bar's real weight, the size can be trusted.</p>
+      <ul id="weigh"></ul>
+      <p class="key2">The line marks the stated weight. Large bars read slightly high because their corners are rounded and the face is struck.</p>
+      <p class="caught"><strong>What it caught</strong>Some sellers list the 100 g bar at 2.97 mm thick. That size would weigh only 73 g, so the frame is drawn for 4.12 mm.</p>
+    </div>
+    <div>
+      <h3>Then test every frame</h3>
+      <p>Each design is measured in the computer in all nine sizes. A result is shown here only once it has been measured.</p>
+      <ul id="tests"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="specs" hidden>
+  <h2 class="up">Engineering sizes</h2>
+  <p class="up" style="margin-top:14px;color:var(--soft)"><span id="specName"></span> frame in 22K gold, finished sizes in millimetres. Choose another design in the showroom to see its table.</p>
+  <div class="up tbl" tabindex="0" role="region" aria-label="Engineering sizes table"><table id="specTable"></table></div>
+</section>
+
+<section id="making">
+  <h2 class="up">From drawing to gold</h2>
+  <ol class="steps">
+    <li><div data-step="lines"></div><div class="up"><strong>1. Draw</strong><p>The frame is modelled around the exact size of the bar.</p></div></li>
+    <li><div data-step="wax"></div><div class="up"><strong>2. Print</strong><p>A printer builds it in wax or resin, layer by layer.</p></div></li>
+    <li><div data-step="raw"></div><div class="up"><strong>3. Cast</strong><p>Molten 22K gold takes the place of the wax.</p></div></li>
+    <li><div data-step="gold"></div><div class="up"><strong>4. Polish</strong><p>The feed stem is cut away and the gold is brought to a shine.</p></div></li>
+  </ol>
+</section>
+</main>
+
+<footer class="up">
+  <img src="assets/logo.svg" alt="Al Naeem Jewellery logo" width="400" height="279">
+  <div><strong>Al Naeem Jewellery L.L.C</strong><p>Dubai Gold Souk, since 1989</p>
+  <p>These frames are still in development. The pictures show the designs; final sizes are set by a test casting.</p>
+  <p>The frames are designed by Al Naeem Jewellery. PAMP and Lady Fortuna are trademarks of PAMP.</p></div>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

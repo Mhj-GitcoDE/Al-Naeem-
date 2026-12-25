@@ -1,0 +1,303 @@
+import * as THREE from "three";
+import { collections, sizes } from "./designs.js";
+import { buildFrame, buildBar, merge } from "./frames.js";
+import { LOGO } from "./logo.js";
+import { specs } from "./specs.js";
+import { tests } from "./tests.js";
+
+const $ = (q, r = document) => r.querySelector(q);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+const all = collections.flatMap(c => c.designs.map(d => ({ ...d, collection: c })));
+const frames = all.filter(d => d.style);
+const state = { design: all[0], size: sizes[3], split: 55, spinX: 0, spinY: -.45, drag: false, hold: 0, goal: 0 };
+
+/* ---------- page content from designs.js ---------- */
+const stages = [];
+const stage = (node, make, opt = {}) => { const s = { node, make, item: null, ...opt }; stages.push(s); return s; };
+
+const tabs = $("#styles"), sizeBox = $("#sizes");
+for (const d of all) { const b = el("button", "chip", d.name); b.type = "button"; b.dataset.id = d.id; b.onclick = () => pick(d); tabs.append(b); }
+for (const s of sizes) { const b = el("button", "key", s.name); b.type = "button"; b.dataset.id = s.id; b.onclick = () => { state.size = s; refresh(); }; sizeBox.append(b); }
+
+const wall = $("#wall");
+for (const c of collections) {
+  const sec = el("div", "group"), head = el("h3", null, c.name), grid = el("div", "grid");
+  if (collections.length > 1) sec.append(head);
+  for (const d of c.designs) {
+    const card = el("button", "card"), slab = el("span", "slab"), pod = el("span", "pod"), name = el("strong", null, d.name), text = el("span", "say", d.text || "");
+    card.type = "button"; card.append(slab, pod, name, text);
+    card.onclick = () => { pick(d); $("#showroom").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); };
+    const s = stage(pod, () => make(d, sizes[3]), { tilt: [0, 0], fit: .9 });
+    card.onpointermove = e => { if (e.pointerType === "touch") return; const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; s.tilt = [x, y]; slab.style.transform = `perspective(700px) rotateY(${x * 12}deg) rotateX(${-y * 10}deg)`; };
+    card.onpointerleave = () => { s.tilt = [0, 0]; slab.style.transform = ""; };
+    grid.append(card);
+  }
+  sec.append(grid); wall.append(sec);
+}
+
+const row = $("#lineup"), lineup = [];
+for (const s of sizes) {
+  const b = el("button", "stand"), pod = el("span", "pod"), base = el("span", "base"), name = el("strong", null, s.name), dim = el("span", "dim", `${s.w} × ${s.h} mm`);
+  b.type = "button"; b.dataset.id = s.id; b.style.setProperty("--w", s.w); b.append(pod, base, name, dim);
+  b.onclick = () => { state.size = s; refresh(); $("#showroom").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); };
+  row.append(b); lineup.push(stage(pod, () => make(rowDesign(), s), { scale: true, kind: "lineup" }));
+}
+const rowDesign = () => state.design.style ? state.design : frames[0];
+
+const main = stage($("#stage"), () => make(state.design, state.size, "split"), { main: true, fit: .84 });
+stage($("#logo"), makeLogo, { logo: true, fit: .92 });
+document.querySelectorAll("[data-hold]").forEach(n => stage(n, () => make(state.design.style ? state.design : frames[0], sizes[3], { hold: +n.dataset.hold }), { fit: .92, back: true }));
+document.querySelectorAll("[data-step]").forEach(n => stage(n, () => make(frames[frames.length - 1], sizes[3], n.dataset.step), { fit: .9 }));
+
+function pick(d) { state.design = d; refresh(true); }
+function refresh(newDesign) {
+  for (const b of tabs.children) b.setAttribute("aria-pressed", b.dataset.id === state.design.id);
+  for (const b of sizeBox.children) b.setAttribute("aria-pressed", b.dataset.id === state.size.id);
+  for (const b of row.children) b.setAttribute("aria-pressed", b.dataset.id === state.size.id);
+  const f = !!state.design.style, s = state.size;
+  $("#name").textContent = state.design.name; $("#text").textContent = state.design.text || "";
+  $("#sizeBlock").hidden = !f; $("#spec").textContent = f ? `For a ${s.name} bar, ${s.w} × ${s.h} × ${s.t.toFixed(2)} mm` : state.design.collection.name;
+  $("#rowName").textContent = rowDesign().name;
+  showSpecs();
+  drop(main); if (newDesign) for (const s of stages) if (s.kind === "lineup" || s.back) drop(s);
+}
+
+/* the measured sizes of every frame, from specs.js */
+const COLS = [["Bar", r => sizes.find(s => s.id === r.size)?.name], ["Overall with bail", r => pair(r.w, r.hBail)], ["Frame only", r => pair(r.w, r.h)], ["Depth", r => num(r.depth)], ["Border", r => num(r.border)], ["Window", r => pair(r.winW, r.winH)], ["Bar pocket", r => pair(r.pocketW, r.pocketH, r.pocketD)], ["Gap each side", r => num(r.gap)], ["Thinnest metal", r => num(r.thin)], ["Ring wire", r => num(r.wire)], ["Chain opening", r => num(r.chain)], ["22K weight", r => r.grams == null ? "–" : r.grams.toFixed(2) + " g"]];
+const num = v => v == null ? "–" : (+v).toFixed(2), pair = (...v) => v.some(x => x == null) ? "–" : v.map(x => (+x).toFixed(1)).join(" × ");
+function showSpecs() {
+  const list = specs.filter(r => r.design === state.design.id), box = $("#specs"); box.hidden = !specs.length; for (const n of document.querySelectorAll(".toSpecs")) n.hidden = !specs.length;
+  if (!specs.length) return;
+  $("#specName").textContent = state.design.name; const t = $("#specTable"); t.textContent = "";
+  const hr = t.createTHead().insertRow(); for (const [n] of COLS) { const c = el("th", null, n); c.scope = "col"; hr.append(c); }
+  const tb = t.createTBody(); for (const r of list) { const tr = tb.insertRow(); if (r.size === state.size.id) tr.className = "on"; COLS.forEach(([, f], i) => { const c = el(i ? "td" : "th", null, f(r)); if (!i) c.scope = "row"; tr.append(c); }); }
+}
+
+/* ---------- 3D ---------- */
+let renderer, scene, camera, env, clock = 0;
+const canvas = $("#scene");
+const goldCut = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), lineCut = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+const M = {};
+try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }); }
+catch { document.body.classList.add("flat"); }
+
+function lights() {
+  // A small photo studio: long soft boxes in a dark blue room, so polished gold has something to reflect.
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x3a3230);
+  const box = (w, h, x, y, z, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  box(5, 9, -7, 3, 4, 0xfff1d6, 5); box(1.6, 12, 6.5, 1, 5, 0xffffff, 9); box(12, 3, 0, 8, 2, 0xfff6e4, 5);
+  box(9, 1.2, 0, -6, 5, 0xffb760, 3); box(14, 7, 0, -9, 6, 0xffd9a0, .9); box(4, 6, 6, -2, -6, 0x5f86ff, 3); box(16, 9, -3, 3, 11, 0xfff0d0, .95); box(16, 4, 3, -5, 11, 0xffcf8a, .3); box(3, 8, -8, -1, -4, 0xffd08a, 2);
+  const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .025).texture; p.dispose(); return t;
+}
+
+function materials() {
+  const gold = o => new THREE.MeshStandardMaterial({ color: 0xffcd5c, metalness: 1, roughness: .17, envMapIntensity: 1.15, side: THREE.DoubleSide, ...o });
+  M.gold = gold(); M.satin = gold({ roughness: .46, color: 0xc48a2c });
+  M.logo = new THREE.MeshBasicMaterial({ color: 0xf2c14a, toneMapped: false }); // one flat shade on every side
+  M.bar = gold({ color: 0xffe597, roughness: .4, envMapIntensity: 1.7 });
+  M.tab = gold({ roughness: .34, envMapIntensity: 1.5 });
+  M.stone = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .25, roughness: .02, envMapIntensity: 2.4, ior: 2.3, iridescence: .7, iridescenceIOR: 1.6, flatShading: true, side: THREE.DoubleSide });
+  M.wax = new THREE.MeshPhysicalMaterial({ color: 0x2f7fe0, roughness: .42, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide });
+  M.raw = gold({ roughness: .68, color: 0xc9954a, envMapIntensity: .85 });
+  M.line = new THREE.LineBasicMaterial({ color: 0xffc83d, transparent: true, opacity: .7, depthWrite: false });
+  for (const k of ["gold", "satin", "stone", "tab"]) { M[k + "Cut"] = M[k].clone(); M[k + "Cut"].clippingPlanes = [goldCut]; }
+  M.lineCut = M.line.clone(); M.lineCut.clippingPlanes = [lineCut];
+}
+
+const store = new Map();
+function shape(style, size) { const k = style + size.id; if (!store.has(k)) store.set(k, buildFrame(style, size)); return store.get(k); }
+
+function make(design, size, look = "") {
+  const spin = new THREE.Group(), body = new THREE.Group(), root = new THREE.Group(); root.add(spin); spin.add(body);
+  if (!design.style) { loadModel(design, root, body); return root; }
+  const f = shape(design.style, size), S = f.spec, cut = look === "split" ? "Cut" : "";
+  const metal = look === "wax" ? M.wax : look === "raw" ? M.raw : M["gold" + cut], satin = look === "wax" ? M.wax : look === "raw" ? M.raw : M["satin" + cut];
+  if (look !== "lines") {
+    body.add(new THREE.Mesh(f.gold, metal)); const bail = new THREE.Mesh(f.bail, metal); bail.name = "bail"; body.add(bail); if (f.satin) body.add(new THREE.Mesh(f.satin, satin));
+    if (f.stones) { const m = new THREE.InstancedMesh(f.stones.geometry, M["stone" + cut], f.stones.matrices.length); f.stones.matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; m.name = "stones"; body.add(m); }
+  }
+  const pivots = []; // the four tabs, each on its own bend line
+  if (look !== "lines") for (const q of f.tabs) { const g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.userData.side = q.side; g.add(new THREE.Mesh(f.tab, metal === M.gold ? M.tab : metal === M.goldCut ? M.tabCut : metal)); body.add(g); pivots.push(g); }
+  let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar); }
+  if (look === "lines" || cut) body.add(new THREE.LineSegments(f.lines, cut ? M.lineCut : M.line));
+  if (look === "raw") { const g = new THREE.CylinderGeometry(1.5, 1.1, 7, 20).translate(0, S.bottom - 2.6, 0), h = new THREE.CylinderGeometry(3.2, 2.4, 2.4, 28).translate(0, S.bottom - 7, 0); body.add(new THREE.Mesh(merge([g, h]), M.raw)); }
+  const lo = look === "raw" ? S.bottom - 8.2 : S.bottom;
+  body.position.y = -(S.top + lo) / 2;
+  root.userData = { h: S.top - lo, w: S.W, S, lo, mid: (S.top + lo) / 2, bar, pivots, size };
+  hold(root, look.hold ?? (cut ? state.hold : 0));
+  return root;
+}
+
+// k runs from 0 (empty, tabs open) through .6 (bar seated) to 1 (tabs folded over its back)
+function hold(root, k) {
+  const { bar, pivots, S, size } = root.userData; if (!pivots) return;
+  const ease = x => x * x * (3 - 2 * x), a = ease(Math.min(1, k / .6)), b = ease(Math.max(0, (k - .6) / .4));
+  if (bar) { bar.visible = k > 0; bar.position.z = S.seat - (1 - a) * size.w * 1.1; }
+  for (const p of pivots) p.rotation.y = p.userData.side * b * Math.PI / 2 * .98;
+}
+
+async function loadModel(d, root, body) {
+  root.userData = { h: 1, w: 1 };
+  try {
+    const { GLTFLoader } = await import("../vendor/loaders/GLTFLoader.js"), g = (await new GLTFLoader().loadAsync(d.model)).scene;
+    const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+    g.traverse(o => { if (!o.isMesh) return; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (!d.ownColours) o.material = M.gold; });
+    g.position.sub(c); body.add(g); root.userData = { h: Math.max(s.y, s.z), w: Math.max(s.x, s.z) };
+  } catch { if (d === state.design) $("#text").textContent = `This model could not be loaded. Check that ${d.model} is in the repository.`; }
+}
+
+function makeLogo() {
+  const root = new THREE.Group(), spin = new THREE.Group(); root.add(spin);
+  const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; };
+  const shapes = LOGO.map(([o, h]) => { const s = new THREE.Shape(pts(o)); s.holes = h.map(x => new THREE.Path(pts(x))); return s; });
+  const g = new THREE.ExtrudeGeometry(shapes, { depth: 1.2, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -.6);
+  spin.add(new THREE.Mesh(g, M.logo)); root.userData = { h: 66, w: 98 }; return root;
+}
+
+function drop(s) { if (s.item) { scene.remove(s.item); s.item.traverse(o => o.isInstancedMesh && o.dispose()); s.item = null; } }
+
+/* ---------- the workbench: cut the frame open, or pull it apart ---------- */
+const bench = { mode: "cut", v: 50, drag: false, x: .82, y: -.5 }, benchPlane = new THREE.Plane(), benchTop = new THREE.Plane();
+let hatch;
+function makeBench() {
+  if (!hatch) { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#ffcf5e"; g.fillRect(0, 0, 64, 64); g.strokeStyle = "#7a4a08"; g.lineWidth = 9; for (const o of [-64, 0, 64]) { g.beginPath(); g.moveTo(o - 8, 72); g.lineTo(o + 72, -8); g.stroke(); } hatch = new THREE.CanvasTexture(c); hatch.wrapS = hatch.wrapT = THREE.RepeatWrapping; hatch.repeat.set(1.3, 1.3); hatch.colorSpace = THREE.SRGBColorSpace; hatch.anisotropy = 8; }
+  const d = rowDesign(), size = sizes.find(s => s.id === "10g") || sizes[0], root = make(d, size, { hold: 1 }), U = root.userData, body = U.bar.parent, f = shape(d.style, size);
+  const own = new Map(), clip = m => { if (!own.has(m)) { const c = m.clone(); c.clippingPlanes = [benchPlane]; own.set(m, c); } return own.get(m); };
+  body.traverse(o => { if (o.isMesh) o.material = clip(o.material); });
+  const lm = M.line.clone(); lm.clippingPlanes = [benchTop]; const lines = new THREE.LineSegments(f.lines, lm); body.add(lines);
+  const cap = new THREE.Group(); body.add(cap); Object.assign(U, { f, cap, lines, body, bail: body.getObjectByName("bail"), stones: body.getObjectByName("stones"), size, barMat: new THREE.MeshBasicMaterial({ color: 0xffedb0, side: THREE.DoubleSide }), capMat: new THREE.MeshBasicMaterial({ map: hatch, side: THREE.DoubleSide }), at: null });
+  return root;
+}
+function poly(pts, y, mat) { const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])))), a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i), y, a.getY(i)); return new THREE.Mesh(g, mat); }
+const tags = $("#tags"), wires = $("#wires");
+function placeBench(r, root) {
+  const U = root.userData, S = U.S, s = U.size, cut = bench.mode === "cut", v = bench.v / 100, spin = root.children[0];
+  spin.rotation.set(bench.x, bench.y, 0); U.cap.visible = U.lines.visible = cut;
+  const lim = S.hh - S.r - .6, y = lerp(-lim, lim, v), e = cut ? 0 : v;
+  U.bail.position.y = e * s.w * .55; U.bar.position.z = S.seat - e * s.w * .75; if (U.stones) U.stones.position.z = e * s.w * .4;
+  U.pivots.forEach(p => { p.position.z = -S.T + .02 - e * s.w * 1.35; p.rotation.y = p.userData.side * Math.PI / 2 * .98; });
+  root.updateMatrixWorld(true);
+  if (cut) {
+    benchPlane.set(new THREE.Vector3(0, -1, 0), y).applyMatrix4(U.body.matrixWorld); benchTop.set(new THREE.Vector3(0, 1, 0), -y).applyMatrix4(U.body.matrixWorld);
+    if (U.at !== y) { U.at = y; for (const c of [...U.cap.children]) { c.geometry.dispose(); U.cap.remove(c); }
+      for (const p of U.f.section(y)) U.cap.add(poly(p, y + .01, U.capMat)); magnify(U, y); const a = s.w / 2, z0 = S.seat - s.t / 2, z1 = S.seat + s.t / 2; U.cap.add(poly([[-a, z0], [a, z0], [a, z1], [-a, z1]], y + .02, U.barMat)); }
+  } else benchPlane.set(new THREE.Vector3(0, 1, 0), 1e4);
+  // name each part, with a line to the spot it belongs to
+  const b = S.b, tabZ = U.pivots[0].position.z, list = cut
+    ? [["Front lip", [-S.hw - S.p * .4, y, S.zs + .3], -1], ["Step for the bar", [-S.hw - S.p, y, S.seat], -1], ["Gold bar, " + s.t + " mm", [s.w * .2, y, S.seat], 1], ["22K border", [S.hw + b * .6, y, 0], 1]]
+    : [["Bail", [s.w * .1, S.top - s.w * .2 + U.bail.position.y, 0], 1], U.stones ? ["Stones", [-S.hw - b / 2, S.hh * .3, S.T + U.stones.position.z], -1] : null, ["22K frame", [-S.hw - b * .6, -S.hh * .45, S.T * .6], -1], ["Gold bar", [s.w * .3, s.h * .1, U.bar.position.z], 1], ["Holding tabs", [U.pivots[2].position.x, U.pivots[2].position.y, tabZ], 1]].filter(Boolean);
+  while (tags.children.length < list.length) tags.append(el("span", "tag")); while (tags.children.length > list.length) tags.lastChild.remove();
+  const pts = list.map(([n, p, side]) => { v3.set(...p); U.body.localToWorld(v3).project(camera); return { n, side, x: (v3.x + 1) / 2 * vw - r.left, y: (1 - v3.y) / 2 * vh - r.top }; });
+  let d = ""; for (const side of [-1, 1]) { let ly = -99; for (const q of pts.filter(q => q.side === side).sort((a, b) => a.y - b.y)) { q.ly = Math.max(ly + 34, Math.min(r.height - 20, q.y - 26)); ly = q.ly; } }
+  pts.forEach((q, i) => { const t = tags.children[i]; if (t.textContent !== q.n) t.textContent = q.n; t.style.cssText = `top:${q.ly - 14}px;${q.side < 0 ? "left" : "right"}:0`; const w = t.offsetWidth + 6, x0 = q.side < 0 ? w : r.width - w; d += `M${x0} ${q.ly}L${q.x} ${q.y}m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0`; });
+  wires.firstElementChild.setAttribute("d", d);
+}
+// the sawn edge, enlarged and drawn flat: front of the pendant at the top
+function magnify(U, y) {
+  const S = U.S, s = U.size, x0 = S.hw - 3.2, w = S.b + 4.1, top = S.T * 1.75, h = S.T * 3.5, P = p => p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(3) + " " + (-q[1]).toFixed(3)).join("") + "Z";
+  const svg = $("#lens svg"), z1 = S.seat + s.t / 2, z0 = S.seat - s.t / 2, tt = s.w * .022 + .1, tl = s.w * .14, hx = S.hw + S.p; svg.setAttribute("viewBox", `${x0} ${-top} ${w} ${h}`);
+  svg.querySelector(".metal").setAttribute("d", U.f.section(y).filter(p => p[0][0] > 0).map(P).join(""));
+  svg.querySelector(".barcut").setAttribute("d", P([[x0 - 1, z0], [s.w / 2, z0], [s.w / 2, z1], [x0 - 1, z1]]));
+  svg.querySelector(".tabcut").setAttribute("d", P([[hx + tt, -S.T], [hx + tt, -S.T - tt / 2], [hx + tt - tl, -S.T - tt / 2], [hx + tt - tl, -S.T + tt / 2 - .02], [hx, -S.T + tt / 2 - .02]]));
+}
+const benchStage = $("#benchStage"); stage(benchStage, makeBench, { bench: true, back: true, fit: .66 });
+for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => { bench.mode = b.dataset.mode; bench.v = bench.mode === "cut" ? 50 : 70; $("#benchRange").value = bench.v; bench.x = bench.mode === "cut" ? .82 : .3; bench.y = bench.mode === "cut" ? -.5 : -.95; benchText(); };
+$("#benchRange").oninput = e => { bench.v = +e.target.value; };
+function benchText() { const c = bench.mode === "cut"; for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === bench.mode); $("#lens").hidden = !c; $("#lo").textContent = c ? "Bottom" : "Together"; $("#hi").textContent = c ? "Top" : "Apart"; $("#benchRange").setAttribute("aria-label", c ? "Move the cut up or down" : "Pull the parts apart"); $("#benchNote").textContent = c ? "Move the cut up and down. Below it is gold; above it the drawing shows what was removed. The striped face is the sawn metal, with the bar sitting in its step." : "Slide to separate the parts. The bar sits between the front lip and the tabs, so nothing is glued or soldered to it."; }
+benchText();
+{ let px, py; benchStage.onpointerdown = e => { bench.drag = true; px = e.clientX; py = e.clientY; benchStage.setPointerCapture(e.pointerId); }; benchStage.onpointermove = e => { if (!bench.drag) return; bench.y += (e.clientX - px) * .009; bench.x = Math.max(-.5, Math.min(1.45, bench.x + (e.clientY - py) * .007)); px = e.clientX; py = e.clientY; }; benchStage.onpointerup = benchStage.onpointercancel = () => { bench.drag = false; };
+  benchStage.onkeydown = e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[e.key]; if (m) { e.preventDefault(); bench.y += m[0]; bench.x += m[1]; } }; }
+
+/* does each listed size really weigh what the bar says? volume × 19.32 g/cm³ */
+{ const box = $("#weigh"), stated = { "1g": 1, "2-5g": 2.5, "5g": 5, "10g": 10, "half-oz": 15.55, "20g": 20, "1oz": 31.1, "50g": 50, "100g": 100 };
+  for (const s of sizes) { const g = s.w * s.h * s.t * .01932, w = stated[s.id]; if (!w) continue; const q = g / w, li = el("li"), bar = el("span", "gauge"), fill = el("i"); fill.style.width = q / 1.2 * 100 + "%"; bar.append(fill); li.append(el("b", null, s.name), bar, el("span", null, g.toFixed(2) + " g")); box.append(li); } }
+
+/* the test board */
+{ const t = $("#tests"); for (const x of tests) { const li = el("li"), a = el("div"); a.append(el("strong", null, x.name), el("p", null, x.how)); li.append(a, el("span", "res" + (x.result ? " done" : ""), x.result || "Being measured")); t.append(li); } }
+
+/* a blueprint floor and ceiling that run into the distance */
+let floor;
+function room() {
+  const v = [], n = 26, w = 60, z0 = 6, z1 = -70;
+  for (let i = -n; i <= n; i++) { const x = i * w / n; v.push(x, 0, z0, x, 0, z1); }
+  for (let i = 0; i <= 33; i++) { const z = z0 + (z1 - z0) * i / 33; v.push(-w, 0, z, w, 0, z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  floor = new THREE.Group(); const m = new THREE.LineBasicMaterial({ color: 0xe3b34a, transparent: true, opacity: .2, fog: true });
+  for (const y of [-5.2, 6.4]) { const l = new THREE.LineSegments(g, m); l.position.y = y; floor.add(l); } scene.add(floor);
+}
+
+const FOV = 28, DIST = 20; let vw = 0, vh = 0, k = 1;
+function size() { vw = innerWidth; vh = canvas.clientHeight || innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, vw < 700 ? 1.75 : 2)); renderer.setSize(vw, vh, false); camera.aspect = vw / vh; camera.updateProjectionMatrix(); k = 2 * Math.tan(FOV * Math.PI / 360) * DIST / vh; }
+
+const wLine = $("#dimW"), hLine = $("#dimH"), sweepEl = $("#sweep"), v3 = new THREE.Vector3();
+function place(s, r, t) {
+  const I = s.item, U = I.userData; let z;
+  if (s.scale) z = Math.min(r.height / shape(rowDesign().style, sizes[sizes.length - 1]).spec.top / 1.62, r.width / (U.w * 1.06)) , z *= k;
+  else z = Math.min(r.height / U.h, r.width / U.w) * (s.main && vw < 860 ? .74 : s.bench && bench.mode === "cut" ? .98 : s.fit || .9) * k;
+  I.scale.setScalar(z);
+  const cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2;
+  I.position.set(cx * k, -cy * k, 0);
+  if (s.scale) I.position.y = -(r.bottom - vh / 2) * k + U.h * z / 2;
+  const spin = I.children[0], off = cy / vh;
+  if (s.main) { spin.rotation.set(state.spinX, state.spinY, 0); }
+  else if (s.logo) { spin.rotation.set(off * .7 + look.y * .22, Math.sin(t * .5) * .3 + look.x * .2, 0); }
+  else if (s.bench) placeBench(r, I);
+  else if (s.back) spin.rotation.set(.34 + off * .3, Math.PI - .55 + Math.sin(t * .5) * .1 + look.x * .1, 0);
+  else { const T = s.tilt || [0, 0]; s.rx = lerp(s.rx || 0, T[1] * .7, .12); s.ry = lerp(s.ry || 0, T[0] * 1.6, .12); spin.rotation.set(.08 + off * .5 + s.rx, -.42 + cx / vw * .7 + Math.sin(t * .6 + cx * .004) * .12 + s.ry, 0); }
+}
+const lerp = (a, b, t) => a + (b - a) * t, look = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener("pointermove", e => { if (e.pointerType !== "touch") { look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
+
+function measure(r) {
+  const I = main.item, S = I.userData.S; for (const n of [wLine, hLine, sweepEl]) n.hidden = !S; if (!S) { goldCut.constant = 1e3; return; }
+  const z = I.scale.x, px = z / k, cx = r.left + r.width / 2, half = I.userData.w * px / 2, x = cx + (state.split / 100 - .5) * half * 2.5;
+  const wx = (x - vw / 2) * k; goldCut.constant = wx; lineCut.constant = -wx;
+  // the bar's own width and height, drawn like a workshop drawing
+  const s = state.size, y0 = -I.userData.mid * px, midY = r.top + r.height / 2 - y0, bw = s.w * px, bh = s.h * px, R = $("#stage").getBoundingClientRect();
+  const low = midY + -S.bottom * px + 16; 
+  wLine.style.cssText = `left:${cx - bw / 2 - R.left}px;top:${low - R.top}px;width:${bw}px`; wLine.firstChild.textContent = s.w + " mm";
+  hLine.style.cssText = `left:${cx + half + 18 - R.left}px;top:${midY - bh / 2 - R.top}px;height:${bh}px`; hLine.firstChild.textContent = s.h + " mm";
+  sweepEl.style.left = x - R.left + "px"; sweepEl.style.opacity = state.split < 2 || state.split > 98 ? 0 : 1;
+}
+
+let last = 0, dirty = 3;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!calm.matches) clock += dt;
+  look.x = lerp(look.x, calm.matches ? 0 : look.tx, .06); look.y = lerp(look.y, calm.matches ? 0 : look.ty, .06);
+  if (state.hold !== state.goal) {   // the bar going in or coming out, seen from the back
+    const d = state.goal - state.hold, turn = Math.PI - .6; state.split = 100; $("#split").value = 100;
+    if (Math.abs(state.spinY - turn) > .12 && !calm.matches) { state.spinY = lerp(state.spinY < -.9 ? state.spinY + 2 * Math.PI : state.spinY, turn, .09); state.spinX = lerp(state.spinX, .3, .09); }
+    else { state.hold = calm.matches ? state.goal : Math.abs(d) < dt * .34 ? state.goal : state.hold + Math.sign(d) * dt * .34; if (calm.matches) { state.spinY = turn; state.spinX = .3; } state.rest = .9; }
+    if (main.item) hold(main.item, state.hold); say();
+  } else if (state.rest > 0) state.rest -= dt;
+  else if (state.back && !state.drag && !calm.matches) { state.spinY = lerp(state.spinY, -.4, .05); state.spinX = lerp(state.spinX, .06, .05); if (Math.abs(state.spinY + .4) < .03) state.back = false; }
+  else if (!state.drag && !calm.matches) { state.spinY += dt * .22 * (state.dir || 1); if (Math.abs(state.spinY) > .75) state.dir = -Math.sign(state.spinY); state.spinX = lerp(state.spinX, .1, .03); }
+  let built = 0;
+  for (const s of stages) {
+    const r = s.node.getBoundingClientRect(), on = r.width > 0 && r.bottom > -60 && r.top < vh + 60 && r.right > -40 && r.left < vw + 40;
+    if (on && !s.item && !built++) { s.item = s.make(); scene.add(s.item); }
+    if (!s.item) continue; s.item.visible = on; if (on) { place(s, r, clock); if (s.main) measure(r); }
+  }
+  floor.position.z = (scrollY * .006) % (76 / 33); floor.rotation.y = look.x * .03; floor.position.y = -look.y * .15;
+  renderer.render(scene, camera);
+}
+
+if (renderer) {
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.localClippingEnabled = true;
+  scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0c1a4a, 24, 70); camera = new THREE.PerspectiveCamera(FOV, 1, .1, 200); camera.position.z = DIST;
+  scene.environment = lights(); materials(); for (const n in M) M[n].fog = false; room(); size(); addEventListener("resize", size);
+  const S = $("#stage"); let px = 0, py = 0;
+  S.addEventListener("pointerdown", e => { state.drag = true; px = e.clientX; py = e.clientY; S.setPointerCapture(e.pointerId); });
+  S.addEventListener("pointermove", e => { if (!state.drag) return; state.spinY += (e.clientX - px) * .009; state.spinX = Math.max(-1.1, Math.min(1.1, state.spinX + (e.clientY - py) * .007)); px = e.clientX; py = e.clientY; });
+  for (const n of ["pointerup", "pointercancel"]) S.addEventListener(n, () => { state.drag = false; state.spinY = ((state.spinY + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(state.spinY) > .75) state.dir = -Math.sign(state.spinY); });
+  S.addEventListener("keydown", e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[e.key]; if (m) { e.preventDefault(); state.spinY += m[0]; state.spinX += m[1]; } });
+  requestAnimationFrame(tick);
+}
+const fit = $("#fit"), note = $("#note");
+function say() { const k = state.hold, t = k === state.goal ? (k ? "Held: the front lip stops it and four tabs close over its back." : "") : k < .6 ? "The bar drops into the step from the back." : "The four tabs fold over its back."; if (note.textContent !== t) note.textContent = t; }
+fit.addEventListener("click", () => { state.goal = state.goal ? 0 : 1; state.back = true; fit.textContent = state.goal ? "Take the bar out" : "Put the bar in"; });
+$("#split").addEventListener("input", e => { state.split = +e.target.value; });
+state.split = +$("#split").value;
+if (renderer) refresh(); else { drop.off = 1; scene = { remove() {} }; refresh(); }
