@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { collections, sizes } from "./designs.js?v=261225221456";
-import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225221456";
-import { LOGO } from "./logo.js?v=261225221456";
-import { specs } from "./specs.js?v=261225221456";
-import { tests } from "./tests.js?v=261225221456";
-import { cad } from "./cad.js?v=261225221456";
-import { unlockFile } from "./lock.js?v=261225221456";
-import { results, mesh, YIELD } from "./results.js?v=261225221456";
+import { collections, sizes } from "./designs.js?v=261225222556";
+import { LOCKS, buildFrame, buildBar, edgesOf, merge } from "./frames.js?v=261225222556";
+import { LOGO } from "./logo.js?v=261225222556";
+import { specs } from "./specs.js?v=261225222556";
+import { tests } from "./tests.js?v=261225222556";
+import { cad } from "./cad.js?v=261225222556";
+import { unlockFile } from "./lock.js?v=261225222556";
+import { results, mesh, YIELD } from "./results.js?v=261225222556";
 
 const $ = (q, r = document) => r.querySelector(q);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -72,8 +72,8 @@ function refresh(newDesign) {
 const COLS = [["Bar", r => sizes.find(s => s.id === r.size)?.name], ["Overall with bail", r => pair(r.w, r.hBail)], ["Frame only", r => pair(r.w, r.h)], ["Depth", r => num(r.depth)], ["Border", r => num(r.border)], ["Window", r => pair(r.winW, r.winH)], ["Bar pocket", r => pair(r.pocketW, r.pocketH, r.pocketD)], ["Gap each side", r => num(r.gap)], ["Thinnest metal", r => num(r.thin)], ["Ring wire", r => num(r.wire)], ["Chain opening", r => num(r.chain)], ["22K weight", r => r.grams == null ? "–" : r.grams.toFixed(2) + " g"]];
 const num = v => v == null ? "–" : (+v).toFixed(2), pair = (...v) => v.some(x => x == null) ? "–" : v.map(x => (+x).toFixed(1)).join(" × ");
 function showSpecs() {
-  const list = specs.filter(r => r.design === state.design.id), box = $("#specs"); box.hidden = !specs.length; for (const n of document.querySelectorAll(".toSpecs")) n.hidden = !specs.length;
-  if (!specs.length) return;
+  const list = specs.filter(r => r.design === state.design.id), box = $("#specs"); box.hidden = !list.length; for (const n of document.querySelectorAll(".toSpecs")) n.hidden = !list.length;
+  if (!list.length) return;
   $("#specName").textContent = state.design.name; const t = $("#specTable"); t.textContent = "";
   const hr = t.createTHead().insertRow(); for (const [n] of COLS) { const c = el("th", null, n); c.scope = "col"; hr.append(c); }
   const tb = t.createTBody(); for (const r of list) { const tr = tb.insertRow(); if (r.size === state.size.id) tr.className = "on"; COLS.forEach(([, f], i) => { const c = el(i ? "td" : "th", null, f(r)); if (!i) c.scope = "row"; tr.append(c); }); }
@@ -162,7 +162,8 @@ function make(design, size, look = "", lock) {
   let bar = null; if (look === "split" || look.hold != null) { bar = new THREE.Mesh(buildBar(size), M.bar); body.add(bar);
     // the lady of plenty on the front, our logo on the back
     const face = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .97, size.h * .97), M.figure); face.position.z = size.t / 2 + .012; bar.add(face);
-    const q = size.w * .0086, back = new THREE.Mesh(marks(), M.mark); back.scale.set(q, q, 1); back.rotation.y = Math.PI; back.position.z = -size.t / 2 + .02; bar.add(back); }
+    const q = size.w * .0058, back = new THREE.Mesh(marks(), M.mark); back.scale.set(q, q, 1); back.rotation.y = Math.PI; back.position.set(0, size.h * .25, -size.t / 2 + .02); bar.add(back);
+    const words = new THREE.Mesh(new THREE.PlaneGeometry(size.w * .9, size.w * .9), stampOf(size)); words.rotation.y = Math.PI; words.position.set(0, -size.h * .17, -size.t / 2 - .015); bar.add(words); }
   let sheet = null;
   let half = null; // when cut, the drawing side is moved away so the sawn face can be seen
   if (look === "lines") draw(body, f, pivots);
@@ -206,6 +207,20 @@ async function loadModel(d, root, body) {
 }
 
 // our raised diamond logo for the back of the show bar
+// The writing pressed into the back of the bar: weight, fineness and our own serial number.
+const stampStore = new Map();
+function stampOf(size) {
+  if (stampStore.has(size.id)) return stampStore.get(size.id);
+  const c = document.createElement("canvas"), n = c.width = c.height = 1024, x = c.getContext("2d"), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const serial = "ANJ " + String(sizes.indexOf(size) + 1).padStart(6, "0"), rows = [[size.stamp, 150, 150, 700], ["FINE GOLD", 345, 104, 600], ["999.9", 520, 172, 700], [serial, 800, 112, 600]];
+  const ink = () => {
+    x.clearRect(0, 0, n, n); x.textAlign = "center"; x.textBaseline = "middle";
+    for (const [dy, color] of [[5, "#ffe6a0"], [0, "#5a3605"]]) { x.fillStyle = color; for (const [text, y, px, wt] of rows) { x.font = `${wt} ${px}px Saira, sans-serif`; x.letterSpacing = "6px"; x.fillText(text, n / 2 + 3, y + dy, n * .96); } x.fillRect(150, 672 + dy, n - 300, 7); }
+    t.needsUpdate = true;
+  };
+  ink(); Promise.all([600, 700].map(w => document.fonts?.load(w + " 100px Saira"))).then(ink);
+  const m = new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: .25, roughness: .6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .25, depthWrite: false }); stampStore.set(size.id, m); return m;
+}
 let stamped; function marks() {
   const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(new THREE.Vector2(a[i], a[i + 1])); return o; };
   return stamped ||= new THREE.ExtrudeGeometry(LOGO.map(([o, h]) => { const s = new THREE.Shape(pts(o)); s.holes = h.map(x => new THREE.Path(pts(x))); return s; }), { depth: .09, bevelEnabled: false, curveSegments: 1 });
@@ -376,7 +391,6 @@ benchText();
 
 /* the locked CAD files */
 if (cad.length) {
-  $("#cadNote").textContent = "STEP and STL files in one zip for each frame, in finished sizes. Have your caster check them before use.";
   for (const d of all) { const mine = cad.filter(c => c.design === d.id); if (!mine.length) continue; const set = el("div", "set"); $("#cadList").append(el("h3", null, d.name), set);
     for (const c of mine) { const n = sizes.find(s => s.id === c.size)?.name || c.size, b = el("button", "key", n); b.type = "button"; b.setAttribute("aria-label", `Download ${d.name}, ${n}`); set.append(b);
       b.onclick = async () => { b.textContent = "Opening…"; try { const a = el("a"); a.href = URL.createObjectURL(new Blob([await unlockFile("cad/" + c.file)], { type: "application/zip" })); a.download = c.file.replace(/\.locked$/, ""); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); b.textContent = n; } catch { b.textContent = n + ": failed, try again"; } }; } }
@@ -454,6 +468,7 @@ function tick(now) {
     else { state.hold = calm.matches ? state.goal : Math.abs(d) < dt * (slide ? .2 : .34) ? state.goal : state.hold + Math.sign(d) * dt * (slide ? .2 : .34); if (calm.matches) { state.spinY = turn; state.spinX = .3; } state.rest = .9; }
     if (main.item) hold(main.item, state.hold); say();
   } else if (state.rest > 0) state.rest -= dt;
+  else if (state.flip && state.hold && !state.drag) { const to = Math.PI - .28, from = state.spinY < -.9 ? state.spinY + 2 * Math.PI : state.spinY; state.spinY = calm.matches ? to : lerp(from, to, .08); state.spinX = calm.matches ? .06 : lerp(state.spinX, .06, .08); }
   else if (state.back && !state.drag && !calm.matches) { state.spinY = lerp(state.spinY, -.4, .05); state.spinX = lerp(state.spinX, .06, .05); if (Math.abs(state.spinY + .4) < .03) state.back = false; }
   else if (!state.drag && !calm.matches) { state.spinY += dt * .22 * (state.dir || 1); if (Math.abs(state.spinY) > .75) state.dir = -Math.sign(state.spinY); state.spinX = lerp(state.spinX, .1, .03); }
   let built = 0;
@@ -477,12 +492,14 @@ if (renderer) {
   S.addEventListener("keydown", e => { const m = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12] }[e.key]; if (m) { e.preventDefault(); state.spinY += m[0]; state.spinX += m[1]; } });
   requestAnimationFrame(tick);
 }
-for (const b of document.querySelectorAll("[data-lock]")) b.onclick = () => { state.lock = b.dataset.lock; state.hold = state.goal = 0; $("#fit").textContent = "Put the bar in"; refresh(); drop(stages.find(s => s.bench)); say(); };
+for (const b of document.querySelectorAll("[data-lock]")) b.onclick = () => { state.lock = b.dataset.lock; state.hold = state.goal = 0; turn(false); $("#fit").textContent = "Put the bar in"; refresh(); drop(stages.find(s => s.bench)); say(); };
 for (const b of document.querySelectorAll("[data-zoom]")) b.onclick = () => { state.zoom = b.dataset.zoom; for (const c of document.querySelectorAll("[data-zoom]")) c.setAttribute("aria-pressed", c === b); };
 const fit = $("#fit"), note = $("#note");
 function say() { const k = state.hold, W = { tabs: ["Held: the front lip stops it and four tabs close over its back.", "The bar drops into the step from the back.", "The four tabs fold over its back."], prongs: ["Held: the front lip stops it and four prongs grip its corners.", "The bar drops into the step from the back.", "The four prongs bend over its corners."] }[state.lock];
   const t = state.lock === "slide" ? (k === state.goal ? (k ? "Held: the slot grips its edges and the screwed top closes it in." : "") : k < .24 ? "The screw comes out and the top lifts off." : k < .66 ? "The bar slides down the slot." : k < .88 ? "The top goes back on." : "The screw goes in from the back.") : k === state.goal ? (k ? W[0] : "") : k < .6 ? W[1] : W[2]; if (note.textContent !== t) note.textContent = t; }
-fit.addEventListener("click", () => { state.goal = state.goal ? 0 : 1; state.back = true; fit.textContent = state.goal ? "Take the bar out" : "Put the bar in"; });
+const flip = $("#flip"), turn = on => { state.flip = on; state.back = true; state.rest = 0; flip.textContent = on ? "See the front" : "See the back"; };
+flip.onclick = () => { turn(!state.flip); if (state.flip && !state.goal) { state.goal = 1; fit.textContent = "Take the bar out"; } if (!state.flip && calm.matches) state.spinY = -.4; };
+fit.addEventListener("click", () => { state.goal = state.goal ? 0 : 1; turn(false); fit.textContent = state.goal ? "Take the bar out" : "Put the bar in"; });
 $("#split").addEventListener("input", e => { state.split = +e.target.value; });
 state.split = +$("#split").value;
 showLab(false);

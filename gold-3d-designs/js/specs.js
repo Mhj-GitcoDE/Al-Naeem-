@@ -1,2 +1,12 @@
 // Measured from the checked CAD files. One line for each frame, in millimetres and grams.
-export const specs = [];
+export const specs = [
+  {"design": "pillow", "size": "1g", "w": 12.3, "h": 22.29, "hBail": 26.44, "depth": 1.82, "border": 2.2, "winW": 7.9, "winH": 13.7, "pocketW": 9.14, "pocketH": 14.94, "pocketD": 0.5, "gap": 0.12, "thin": 0.5, "wire": 0.95, "chain": 2.83, "grams": 3.51},
+  {"design": "pillow", "size": "2-5g", "w": 15.7, "h": 27.67, "hBail": 32.29, "depth": 2.11, "border": 2.6, "winW": 10.5, "winH": 18.0, "pocketW": 11.74, "pocketH": 19.24, "pocketD": 0.7, "gap": 0.12, "thin": 0.5, "wire": 0.95, "chain": 3.1, "grams": 5.65},
+  {"design": "pillow", "size": "5g", "w": 18.4, "h": 32.41, "hBail": 37.57, "depth": 2.6, "border": 3.2, "winW": 12.0, "winH": 21.0, "pocketW": 13.36, "pocketH": 22.36, "pocketD": 1.02, "gap": 0.13, "thin": 0.55, "wire": 1.1, "chain": 3.56, "grams": 9.0},
+  {"design": "pillow", "size": "10g", "w": 22.6, "h": 39.11, "hBail": 45.45, "depth": 3.29, "border": 4.0, "winW": 14.6, "winH": 25.3, "pocketW": 16.08, "pocketH": 26.78, "pocketD": 1.37, "gap": 0.14, "thin": 0.6, "wire": 1.19, "chain": 4.11, "grams": 15.63},
+  {"design": "pillow", "size": "half-oz", "w": 24.25, "h": 42.72, "hBail": 49.37, "depth": 3.73, "border": 4.2, "winW": 15.85, "winH": 28.25, "pocketW": 17.39, "pocketH": 29.79, "pocketD": 1.75, "gap": 0.14, "thin": 0.6, "wire": 1.24, "chain": 4.35, "grams": 19.59},
+  {"design": "pillow", "size": "20g", "w": 25.5, "h": 44.83, "hBail": 51.78, "depth": 4.13, "border": 4.4, "winW": 16.7, "winH": 29.7, "pocketW": 18.3, "pocketH": 31.3, "pocketD": 2.03, "gap": 0.15, "thin": 0.6, "wire": 1.3, "chain": 4.58, "grams": 23.09},
+  {"design": "pillow", "size": "1oz", "w": 33.7, "h": 58.51, "hBail": 66.88, "depth": 4.41, "border": 5.6, "winW": 22.5, "winH": 39.5, "pocketW": 24.36, "pocketH": 41.36, "pocketD": 1.88, "gap": 0.18, "thin": 0.7, "wire": 1.59, "chain": 5.34, "grams": 42.2},
+  {"design": "pillow", "size": "50g", "w": 37.7, "h": 66.32, "hBail": 75.4, "depth": 5.05, "border": 6.2, "winW": 25.3, "winH": 45.3, "pocketW": 27.4, "pocketH": 47.4, "pocketD": 2.31, "gap": 0.2, "thin": 0.7, "wire": 1.8, "chain": 5.83, "grams": 58.44},
+  {"design": "pillow", "size": "100g", "w": 38.3, "h": 67.53, "hBail": 77.35, "depth": 7.45, "border": 6.6, "winW": 25.1, "winH": 45.1, "pocketW": 27.4, "pocketH": 47.4, "pocketD": 4.52, "gap": 0.2, "thin": 0.8, "wire": 1.89, "chain": 6.28, "grams": 81.24}
+];

@@ -31,13 +31,13 @@ export const collections = [
 
 // Gold bar sizes the frames are drawn for: width, height and thickness in millimetres.
 export const sizes = [
-  { id: "1g",   name: "1 g",   w: 8.9,  h: 14.7, t: 0.40 },
-  { id: "2-5g", name: "2.5 g", w: 11.5, h: 19,   t: 0.60 },
-  { id: "5g",   name: "5 g",   w: 13.1, h: 22.1, t: 0.90 },
-  { id: "10g",  name: "10 g",  w: 15.8, h: 26.5, t: 1.25 },
-  { id: "half-oz", name: "1/2 oz", w: 17.1, h: 29.5, t: 1.61 },
-  { id: "20g",  name: "20 g",  w: 18,   h: 31,   t: 1.88 },
-  { id: "1oz",  name: "1 oz",  w: 24,   h: 41,   t: 1.73 },
-  { id: "50g",  name: "50 g",  w: 27,   h: 47,   t: 2.06 },
-  { id: "100g", name: "100 g", w: 27,   h: 47,   t: 4.12 },
+  { id: "1g",   name: "1 g", stamp: "1 GRAM",   w: 8.9,  h: 14.7, t: 0.40 },
+  { id: "2-5g", name: "2.5 g", stamp: "2.5 GRAMS", w: 11.5, h: 19,   t: 0.60 },
+  { id: "5g",   name: "5 g", stamp: "5 GRAMS",   w: 13.1, h: 22.1, t: 0.90 },
+  { id: "10g",  name: "10 g", stamp: "10 GRAMS",  w: 15.8, h: 26.5, t: 1.25 },
+  { id: "half-oz", name: "1/2 oz", stamp: "1/2 OUNCE", w: 17.1, h: 29.5, t: 1.61 },
+  { id: "20g",  name: "20 g", stamp: "20 GRAMS",  w: 18,   h: 31,   t: 1.88 },
+  { id: "1oz",  name: "1 oz", stamp: "1 OUNCE",  w: 24,   h: 41,   t: 1.73 },
+  { id: "50g",  name: "50 g", stamp: "50 GRAMS",  w: 27,   h: 47,   t: 2.06 },
+  { id: "100g", name: "100 g", stamp: "100 GRAMS", w: 27,   h: 47,   t: 4.12 },
 ];

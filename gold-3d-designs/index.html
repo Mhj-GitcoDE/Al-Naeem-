@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and seven frames circling a diamond logo, and an engineering study with stress and heat simulations; a product showcase or design portfolio.">
 <meta name="description" content="22K gold frames for PAMP Fortuna bars by Al Naeem Jewellery L.L.C, Dubai. Turn each design in 3D and see it for every bar size.">
 <link rel="icon" href="assets/logo.svg">
-<link rel="stylesheet" href="css/style.css?v=261225221456">
+<link rel="stylesheet" href="css/style.css?v=261225222556">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="locked">
@@ -19,7 +19,7 @@
 <canvas id="scene" aria-hidden="true"></canvas>
 
 <header>
-  <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="400" height="279"><span>Al Naeem Jewellery L.L.C</span></a>
+  <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="400" height="279"><span>Al Naeem Jewellery L.L.C<small>3D Frame Module</small></span></a>
   <nav aria-label="Main"><a href="#showroom">Showroom</a><a href="#held">How it holds</a><a href="#designs">Designs</a><a href="#bars">Sizes</a><a href="#engineering">Engineering</a><a href="#making">The study</a><a href="#cad">CAD files</a></nav>
 </header>
 
@@ -27,7 +27,7 @@
 <section id="top">
   <div id="orbit" role="img" aria-label="Nine gold frames, one for each bar size from 1 g to 100 g, circling the Al Naeem Jewellery diamond logo"></div>
   <div class="up open">
-    <h1>Al Naeem Jewellery CAD Designs</h1>
+    <h1>Al Naeem Jewellery L.L.C CAD Designs</h1>
     <p>22K pendant frames for PAMP Fortuna bars. Seven designs, nine sizes, 1 g to 100 g.</p>
     <a class="go" href="#showroom">Open the showroom</a> <a class="key" href="#making">Read the full study</a>
   </div>
@@ -47,7 +47,7 @@
       <div class="set" id="sizes" role="group" aria-labelledby="l2"></div>
       <div class="set" role="group" aria-label="View" style="margin-top:-6px"><button type="button" class="chip" data-zoom="real" aria-pressed="true">Compare sizes</button><button type="button" class="chip" data-zoom="near" aria-pressed="false">Close up</button></div>
       <div class="mix"><label for="split">Drawing</label><input id="split" type="range" min="0" max="100" value="55" aria-label="Slide from line drawing to polished gold"><span>Gold</span></div>
-      <button type="button" class="go" id="fit" style="margin-top:18px">Put the bar in</button>
+      <div class="set" style="margin-top:18px;align-items:center"><button type="button" class="go" id="fit">Put the bar in</button><button type="button" class="chip" id="flip">See the back</button></div>
       <p id="note" aria-live="polite" style="min-height:1.6em;margin-top:14px"></p>
     </div>
   </div>
@@ -161,7 +161,7 @@
 
 <section id="cad">
   <h2 class="up">CAD files</h2>
-  <p class="up lead" id="cadNote">The weaker frames are being strengthened after the study. STEP and STL files for every frame will appear here as each design passes its checks.</p>
+  <p class="up lead" id="cadNote">Each download has the frame and its bail as STEP and STL files. The other designs will appear here as each one passes its checks. Before casting in gold, print one and try your own bar in it, and ask your caster how much the gold shrinks. The files have no shrinkage added.</p>
   <div class="up" id="cadList"></div>
 </section>
 
@@ -261,7 +261,7 @@
   <p>The frames are designed by Al Naeem Jewellery. PAMP and Lady Fortuna are trademarks of PAMP. The bar shown inside them is a display model, not a PAMP bar.</p>
   <button type="button" class="key" id="lockNow" style="margin-top:16px">Lock this site</button></div>
 </footer>
-<script type="module" src="js/lock.js?v=261225221456"></script>
-<script type="module" src="js/main.js?v=261225221456"></script>
+<script type="module" src="js/lock.js?v=261225222556"></script>
+<script type="module" src="js/main.js?v=261225222556"></script>
 </body>
 </html>
