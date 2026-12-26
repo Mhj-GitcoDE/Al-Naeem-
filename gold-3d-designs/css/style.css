@@ -135,3 +135,5 @@ footer{padding:54px max(20px,calc(50vw - 610px)) 60px;background:linear-gradient
 footer img{width:150px;height:auto}
 footer strong{font-size:20px;color:var(--pale)}footer p{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#lock [data-install]{margin-top:4px}#lock [data-install][hidden]{display:none}

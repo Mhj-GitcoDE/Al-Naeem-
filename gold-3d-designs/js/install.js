@@ -1,10 +1,11 @@
 // The Install button. Chrome and Edge open their own install window; other browsers get the steps to follow.
-const button = document.getElementById("install"), box = document.getElementById("installHelp"), steps = box.querySelector("p");
+const buttons = document.querySelectorAll("[data-install]"), box = document.getElementById("installHelp"), steps = box.querySelector("p");
 const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, ua = navigator.userAgent;
 let ask = null;
-button.hidden = inApp;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; if (!inApp) button.hidden = false; });
-addEventListener("appinstalled", () => { ask = null; button.hidden = true; });
+const hide = () => { for (const b of buttons) b.hidden = true; };
+if (inApp) hide();
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; });
+addEventListener("appinstalled", () => { ask = null; hide(); });
 function how() {
   if (/iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)) return "Tap the Share button, then Add to Home Screen.";
   if (/Android/.test(ua)) return "Open the browser menu, then choose Install app or Add to Home screen.";
@@ -13,13 +14,15 @@ function how() {
   if (/Safari\//.test(ua) && /Mac/.test(ua)) return "In the menu bar at the top, choose File, then Add to Dock.";
   return "This browser cannot install it. Open this page in Chrome or Edge and press Install app there.";
 }
-button.addEventListener("click", async () => {
-  if (!ask) { // Chrome can need a few seconds before it is ready
-    button.disabled = true; button.textContent = "One moment…"; for (let i = 0; i < 25 && !ask; i++) await new Promise(s => setTimeout(s, 200)); button.disabled = false; button.textContent = "Install app";
-    if (!ask) { steps.textContent = how(); box.showModal(); return; }
+async function install() {
+  // The direct install call works even when another Al Naeem app from this address is already installed.
+  if (typeof navigator.install === "function") {
+    try { await navigator.install(); hide(); return; } catch (e) { if (e.name === "AbortError") return; }
   }
-  const a = ask; ask = null; a.prompt(); await a.userChoice;
-});
+  if (ask) { const a = ask; ask = null; a.prompt(); await a.userChoice; return; }
+  steps.textContent = how(); box.showModal();
+}
+for (const b of buttons) b.addEventListener("click", install);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // Updates: the newest version loads each time the app opens. If one is posted while it is open, a bar offers it.
