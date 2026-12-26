@@ -1,0 +1,29 @@
+{
+ "id": "./",
+ "name": "ANJ CAD Designs",
+ "short_name": "ANJ CAD Designs",
+ "description": "3D designs of 22K pendant frames for PAMP Fortuna bars, by Al Naeem Jewellery L.L.C.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#08123a",
+ "theme_color": "#08123a",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
