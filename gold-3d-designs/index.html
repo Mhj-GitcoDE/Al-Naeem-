@@ -7,11 +7,9 @@
 <meta name="claude:search" content="A 3D showroom website for Al Naeem Jewellery L.L.C and its gold pendant frame designs for PAMP gold bars. Visitors turn each frame, slide between a gold line drawing and polished gold, and compare nine bar sizes side by side. Dark navy with raised gold lettering and seven frames circling a diamond logo, and an engineering study with stress and heat simulations; a product showcase or design portfolio.">
 <meta name="description" content="22K gold frames for PAMP Fortuna bars by Al Naeem Jewellery L.L.C, Dubai. Turn each design in 3D and see it for every bar size.">
 <link rel="icon" href="assets/logo.svg">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#08123a">
-<meta name="apple-mobile-web-app-title" content="Al Naeem Jewellery CAD">
-<link rel="stylesheet" href="css/style.css?v=261226113655">
+
+<link rel="stylesheet" href="css/style.css?v=261226115019">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="locked">
@@ -19,17 +17,14 @@
   <img src="assets/logo.svg" alt="Al Naeem Jewellery L.L.C" width="400" height="279">
   <label for="pass">Enter the password to open the 3D designs</label>
   <input id="pass" type="password" inputmode="numeric" autocomplete="current-password"><button class="go">Open</button>
-  <p role="status"></p>
-  <button type="button" class="key" data-install>Install on this computer</button></form></div>
+  <p role="status"></p></form></div>
 <canvas id="scene" aria-hidden="true"></canvas>
 
 <header>
   <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="400" height="279"><span>Al Naeem Jewellery L.L.C<small>3D Frame Module</small></span></a>
   <nav aria-label="Main"><a href="#showroom">Showroom</a><a href="#held">How it holds</a><a href="#designs">Designs</a><a href="#bars">Sizes</a><a href="#engineering">Engineering</a><a href="#making">The study</a><a href="#cad">CAD files</a></nav>
-  <button type="button" class="go" id="install" data-install>Install app</button>
 </header>
 <div id="update" role="status" hidden><span>A new version is ready.</span><button type="button" class="go">Update now</button></div>
-<dialog id="installHelp" aria-labelledby="installTitle"><form method="dialog"><h2 id="installTitle">Install the app</h2><p></p><button class="go">Close</button></form></dialog>
 
 <main>
 <section id="top">
@@ -269,8 +264,8 @@
   <p>The frames are designed by Al Naeem Jewellery. PAMP and Lady Fortuna are trademarks of PAMP. The bar shown inside them is a display model, not a PAMP bar.</p>
   <button type="button" class="key" id="lockNow" style="margin-top:16px">Lock this site</button></div>
 </footer>
-<script type="module" src="js/lock.js?v=261226113655"></script>
-<script type="module" src="js/main.js?v=261226113655"></script>
-<script type="module" src="js/install.js?v=261226113655"></script>
+<script type="module" src="js/lock.js?v=261226115019"></script>
+<script type="module" src="js/main.js?v=261226115019"></script>
+<script type="module" src="js/update.js?v=261226115019"></script>
 </body>
 </html>

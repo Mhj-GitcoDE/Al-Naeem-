@@ -1463,6 +1463,8 @@ const help=h=>{$('instTxt').innerHTML=h;$('instHelp').classList.add('on')};
 $('instOk').onclick=()=>$('instHelp').classList.remove('on');$('instHelp').onclick=e=>{if(e.target.id==='instHelp')$('instHelp').classList.remove('on')};
 const LINK='https://mhj-gitcode.github.io/Al-Naeem-/acrobat/';
 B.onclick=async()=>{
+  /* direct install: works even when another Al Naeem app from this address is already installed */
+  if(typeof navigator.install==='function'&&/^https?:/.test(location.protocol)){try{await navigator.install();return}catch(e){if(e.name==='AbortError')return}}
   if(ev){ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')return;return}
   if(!/^https?:/.test(location.protocol))return help(`<ol><li>This copy is opened from a file, so it can't install itself.</li><li>Open the online link in <b>Google Chrome</b> or <b>Microsoft Edge</b>:<br><b style="word-break:break-all">${LINK}</b></li><li>Click <b>⬇ INSTALL APP</b> there, then <b>Install</b>.</li></ol>`);
   const edge=/Edg\//.test(navigator.userAgent);
