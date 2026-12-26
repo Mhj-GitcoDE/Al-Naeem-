@@ -9,8 +9,8 @@ addEventListener("appinstalled", () => { ask = null; hide(); });
 function how() {
   if (/iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)) return "Tap the Share button, then Add to Home Screen.";
   if (/Android/.test(ua)) return "Open the browser menu, then choose Install app or Add to Home screen.";
-  if (/Edg\//.test(ua)) return "Open the menu (three dots, top right), choose Apps, then Install this site as an app. If you do not see that, open your Stock Count app once, close it, and refresh this page. If ANJ CAD Designs is already installed, it is in your Start menu.";
-  if (/Chrome\//.test(ua)) return "Open the menu (three dots, top right), choose Cast, save and share, then Install page as app. If you do not see that, open your Stock Count app once, close it, and refresh this page. If ANJ CAD Designs is already installed, look for it on your computer.";
+  if (/Edg\//.test(ua)) return "Open the menu (three dots, top right), choose Apps, then Install this site as an app. If you do not see that, open your Stock Count app once, close it, and refresh this page. If Al Naeem Jewellery CAD is already installed, it is in your Start menu.";
+  if (/Chrome\//.test(ua)) return "Open the menu (three dots, top right), choose Cast, save and share, then Install page as app. If you do not see that, open your Stock Count app once, close it, and refresh this page. If Al Naeem Jewellery CAD is already installed, look for it on your computer.";
   if (/Safari\//.test(ua) && /Mac/.test(ua)) return "In the menu bar at the top, choose File, then Add to Dock.";
   return "This browser cannot install it. Open this page in Chrome or Edge and press Install app there.";
 }
